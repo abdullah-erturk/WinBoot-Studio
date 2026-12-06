@@ -18,7 +18,7 @@
 #         (src\app.ps1, src\ui.cs, src\lang\*.ini, src\data\). It is UTF-8 (the launcher above reads it as UTF-8).
 
 $AppName    = 'WinBoot Studio'
-$AppVersion = '2.0'
+$AppVersion = '2.1'
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
@@ -275,6 +275,14 @@ This ISO does not start a WIM file through the Windows Boot Manager (no suitable
     logXpToolsName = '{0}: {1} tools'
     logXpToolsMain = '{0}: the BIOS tools go to the main menu (the main image''s boot manager, {1}, may not show a tools menu)'
     logXpTool = 'Boot menu (BIOS): tool "{0}" -> \{1}'
+    tgEmpty = 'Empty UEFI:NTFS drive (no image)'
+    infoEmpty = 'No image is copied. Copy your own boot files and tools to the NTFS partition afterwards.'
+    hintEmpty = 'Hidden UEFI:NTFS partition + empty main partition. With MBR, \bootmgr also starts on BIOS.'
+    logEmpty = 'Empty drive: no image is copied'
+    logBiosOk = 'BIOS: MBR boot code, active partition and {0} boot code that loads \bootmgr are in place'
+    logBiosNone = 'BIOS boot code could not be checked or is missing ({0}); the drive may start on UEFI only'
+    logBiosGpt = 'GPT: the drive starts on UEFI only (choose MBR for BIOS)'
+    stDoneEmpty = 'Done. Copy your boot files and tools to {0}'
     helpText = 'HOW TO USE
 
 1. Plug in your USB drive. It appears automatically in "Target device".
@@ -284,6 +292,8 @@ This ISO does not start a WIM file through the Windows Boot Manager (no suitable
    - a Windows setup ISO,
    - a WinPE / bootable ISO (Hiren''s, Strelec, recovery tools, ...),
    - or install.wim / install.esd from the "sources" folder of an extracted setup.
+   - or turn on "Empty UEFI:NTFS drive (no image)": the drive is prepared without an image
+     and you copy your own files (e.g. \efi\boot\bootx64.efi, \bootmgr) to it later.
 
 3. Mode:
    - Bootable disk: makes a Windows Setup or WinPE USB drive.
@@ -324,9 +334,894 @@ This ISO does not start a WIM file through the Windows Boot Manager (no suitable
    prepared with WinBoot Studio, extra ISOs included. Not possible for Windows To Go
    drives, or for drives whose partitions were changed afterwards.'
 }
+$Lang['de'] = @{
+    langName = 'Deutsch'
+    subtitle = 'Boot-USB für Windows-Setup, WinPE und Windows To Go'
+    btnAbout = 'Über'
+    cardSource = 'Quelle und Ziel'
+    cardOptions = 'Optionen'
+    lblImage = 'Startabbild (ISO oder install.wim / install.esd)'
+    imgPlaceholder = 'Wählen Sie ein ISO-Abbild aus, um zu beginnen.'
+    btnBrowse = 'Durchsuchen...'
+    lblDevice = 'Ziellaufwerk'
+    devNoneItem = 'Kein Gerät gefunden'
+    tgListHDD = 'USB-Festplatten anzeigen'
+    tgListVHD = 'Virtuelle Datenträger anzeigen (VHD/VHDX)'
+    noteSafe = 'System- und Startdatenträger werden niemals angezeigt.'
+    removable = 'Wechselmedium'
+    fixed = 'Feste Platte'
+    lblMode = 'Modus'
+    modeBoot = 'Startfähiger Datenträger'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Partitionslayout  (alle 3 unterstützen Secure Boot)'
+    layAuto = 'Automatisch'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Automatisch: {0}. '
+    hintDualWin = 'FAT32-Startpartition + NTFS-Setuppartition. Startet per BIOS und UEFI.'
+    hintDualPe = 'Die ISO kommt auf FAT32; der freie Platz wird eine NTFS-Datenpartition.'
+    hintUefi = 'Versteckte UEFI:NTFS-Partition + ganze ISO auf NTFS. Dateien über 4 GB möglich.'
+    hintWtg = 'FAT32-Systempartition + NTFS-Windows-Partition.'
+    hintDualBad = 'Dieses Abbild enthält Dateien von 4 GB oder mehr: FAT32 + NTFS kann nicht verwendet werden.'
+    lblScheme = 'Partitionsschema'
+    lblFS = 'Dateisystem'
+    hintScheme = 'MBR: BIOS + UEFI   |   GPT: Nur UEFI'
+    lblLabel = 'Volumebezeichnung'
+    lblCluster = 'Clustergröße'
+    clDefault = 'Standard'
+    bytes = 'Bytes'
+    kb = 'KB'
+    tgQuick = 'Schnellformatierung'
+    btnLog = 'Protokoll'
+    btnStart = 'START'
+    btnClose = 'Schließen'
+    btnCancel = 'Abbrechen'
+    ready = 'Bereit'
+    devFound = '{0} Gerät(e) gefunden'
+    devNone = 'Kein Gerät gefunden. Schließen Sie einen USB-Stick an oder aktivieren Sie „USB-Festplatten anzeigen“.'
+    disk = 'Datenträger'
+    ttRefresh = 'Geräteliste aktualisieren'
+    pickTitle = 'ISO-Abbild oder install.wim/install.esd aus einem entpackten Setup-Ordner auswählen'
+    fltAll = 'Abbilder'
+    fltIso = 'ISO-Abbilder'
+    fltWim = 'Windows-Installationsabbild'
+    fltXml = 'XML-Dateien'
+    infoWindows = 'Windows-Setup  |  {0}  |  {1} Edition(en)  |  {2}'
+    infoPe = 'WinPE-ISO  |  {0}  |  größte Datei {1}'
+    infoWim = 'Nur Installationsabbild (Windows To Go)  |  {0}  |  {1} Edition(en)'
+    stScan = 'Abbild wird analysiert...'
+    scanOk = 'Abbild bereit: {0}'
+    logImage = 'Abbild: {0} | Typ: {1} | Bezeichnung: {2} | Editionen: {3} | Architektur: {4} | Build: {5}'
+    stPrepare = 'Wird vorbereitet...'
+    stPartition = 'Gerät wird partitioniert ({0})...'
+    stFormatBoot = 'FAT32-Partition wird formatiert...'
+    stFormatMain = '{0}-Partition wird formatiert...'
+    stUefi = 'UEFI:NTFS-Partition wird geschrieben...'
+    stCopy = 'Dateien werden kopiert...'
+    dtCopy = '{0}  -  {1} verbleibend'
+    stApply = 'Windows-Abbild wird angewendet (Index {0})...'
+    stBcd = 'Startmenü wird konfiguriert...'
+    stBcdboot = 'Startdateien werden installiert...'
+    stUnattend = 'Unattend-Dateien werden geschrieben...'
+    stBootWim = 'Windows-11-Anforderungen werden aus boot.wim entfernt...'
+    logBootWim = 'boot.wim (Index {0}): Windows-11-Anforderungsprüfungen in der Registrierung deaktiviert.'
+    logBootWimFail = 'boot.wim konnte nicht geändert werden ({0}). Die AutoUnattend.xml-Methode wird weiterhin verwendet.'
+    logBootWimSpace = 'Auf {0} ist nicht genug freier Speicherplatz, um boot.wim zu ändern. Die AutoUnattend.xml-Methode wird weiterhin verwendet.'
+    stFinal = 'Wird abgeschlossen, bitte warten...'
+    stDone = 'Fertig. Das Laufwerk ist bereit.'
+    stCancelling = 'Wird abgebrochen, bitte warten...'
+    stCancelled = 'Vorgang abgebrochen.'
+    stFailed = 'Vorgang fehlgeschlagen.'
+    logCopy = 'Kopieren: {0}'
+    logCopyBlocked = 'Übersprungen, durch Antivirus blockiert: {0}'
+    logCopyBlockedSum = '{0} durch Antivirus blockierte Datei(en) wurden übersprungen. Das Laufwerk ist bereit; es fehlen nur die Tools in diesen Dateien.'
+    stDoneBlocked = 'Fertig, aber {0} durch Antivirus blockierte Datei(en) wurden ausgelassen (siehe Protokoll).'
+    logWritten = '{0} geschrieben.'
+    errTitle = 'Fehler'
+    warnTitle = 'Warnung'
+    errNotBootable = 'Dieses Abbild ist nicht startfähig (kein bootmgr oder EFI\Boot-Loader) und enthält kein install.wim/esd.'
+    errSwm = 'Aufgeteilte Abbilder (install.swm) werden nicht unterstützt.'
+    errFat32Big = 'Dieses Abbild kann nicht mit dem Layout FAT32 + NTFS geschrieben werden (eine Datei ist 4 GB oder größer, oder die Daten sind zu groß für FAT32). Verwenden Sie UEFI:NTFS oder Automatisch.'
+    errTooSmall = 'Das Ziellaufwerk ist zu klein. Erforderlich: {0:N1} GB, verfügbar: {1:N1} GB.'
+    errDiskpart = 'Diskpart fehlgeschlagen (Exitcode {0}).'
+    errDism = 'DISM fehlgeschlagen (Exitcode {0}).'
+    errBcdboot = 'BCDBoot fehlgeschlagen (Exitcode {0}).'
+    errMount = 'Das ISO-Abbild konnte nicht eingebunden werden.'
+    errNoLetter = 'Der neuen Partition konnte kein Laufwerksbuchstabe zugewiesen werden.'
+    errSameDisk = 'Das ausgewählte Abbild befindet sich auf dem Ziellaufwerk. Wählen Sie ein anderes Gerät oder verschieben Sie das Abbild.'
+    errNoDevice = 'Bitte wählen Sie ein Ziellaufwerk aus.'
+    errNoImage = 'Bitte wählen Sie zuerst ein Abbild aus.'
+    errWtgNeedsWin = 'Windows To Go benötigt ein Windows-Abbild mit install.wim oder install.esd.'
+    errNeedsBoot = 'Dieses Abbild enthält nur install.wim/esd. Damit ist nur Windows To Go möglich.'
+    errUefiImg = 'Das eingebettete UEFI:NTFS-Abbild ist beschädigt (SHA-256 stimmt nicht überein).'
+    errUefiPart = 'Die UEFI:NTFS-Partition konnte nicht erstellt oder überprüft werden.'
+    errUser = 'Ungültiger Benutzername. Verwenden Sie höchstens 20 Zeichen und keines dieser Zeichen: " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Bitte wählen Sie eine gültige AutoUnattend.xml-Datei aus.'
+    warnErase = 'AUF DEM UNTEN AUSGEWÄHLTEN DATENTRÄGER WERDEN ALLE DATEN GELÖSCHT, EINSCHLIESSLICH ALLER PARTITIONEN:
+
+{0}
+
+Möchten Sie fortfahren?'
+    lblParts = 'Partitionen:'
+    noParts = 'keine'
+    noLabel = 'Keine Bezeichnung'
+    askCancel = 'Möchten Sie den aktuellen Vorgang abbrechen?
+
+Das Gerät kann sich in einem nicht verwendbaren Zustand befinden.'
+    wtgRemovable = 'Das ausgewählte Gerät wird als wechselbares Flash-Laufwerk erkannt. Windows To Go kann darauf langsam sein und einige Funktionen funktionieren möglicherweise nicht richtig.
+
+Trotzdem fortfahren?'
+    uxTitle = 'Windows-Benutzererfahrung'
+    uxHeader = 'Windows-Installation anpassen'
+    uxReq = 'Anforderung für 4 GB+ RAM, Secure Boot und TPM 2.0 entfernen (+ auto.cmd für Upgrades)'
+    uxMSA = 'Anforderung für ein Online-Microsoft-Konto entfernen'
+    uxLocal = 'Lokales Konto mit diesem Benutzernamen erstellen:'
+    uxRegional = 'Regionale Einstellungen dieses Computers verwenden (Tastatur, Gebietsschema, Zeitzone)'
+    uxPrivacy = 'Datenerfassung deaktivieren (Datenschutzfragen überspringen)'
+    uxBitLocker = 'Automatische BitLocker-Geräteverschlüsselung deaktivieren'
+    uxSan = 'Verhindern, dass Windows To Go auf interne Datenträger zugreift'
+    uxCustom = 'Eigene AutoUnattend.xml-Datei verwenden:'
+    btnOK = 'OK'
+    btnCancelDlg = 'Abbrechen'
+    btnYes = 'Ja'
+    btnNo = 'Nein'
+    btnContinue = 'Löschen und starten'
+    btnCloseDlg = 'Schließen'
+    edTitle = 'Windows-Edition'
+    edLabel = 'Windows-Edition für das Windows-To-Go-Laufwerk wählen:'
+    logTitle = 'Protokoll'
+    btnClear = 'Leeren'
+    btnSave = 'Speichern'
+    aboutTitle = 'Über'
+    aboutBy = 'Diese Anwendung wurde von Abdullah ERTÜRK programmiert.'
+    credits = 'Basiert auf Arbeiten von: @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd: AveYo. UEFI:NTFS: Pete Batard (GPLv2+).'
+    uacFail = 'UAC-Erhöhung für Administratorrechte fehlgeschlagen!
+
+Klicken Sie mit der rechten Maustaste auf das Skript und wählen Sie „Als Administrator ausführen“.'
+    uiFail = 'Die Benutzeroberfläche konnte nicht kompiliert werden:'
+    logStart = '{0} v{1} gestartet - Windows {2}'
+    logDev = 'Ziellaufwerk: {0}'
+    logMode = 'Modus: {0} | Layout: {1} | Schema: {2} | Dateisystem: {3} | Cluster: {4} | Bezeichnung: {5} | Schnell: {6}'
+    logEdition = 'Edition: {0} (Index {1})'
+    logUx = 'Installationsoptionen: {0}'
+    logDone = 'Vorgang in {0} abgeschlossen.'
+    logNone = 'keine'
+    btnExtras = 'Zusätzliche ISOs (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'Zusätzliche ISOs: nur startfähiges Laufwerk'
+    ttExtras = 'Fügen Sie dem Laufwerk weitere WinPE- oder Windows-Setup-ISOs hinzu. Jede erhält einen eigenen Eintrag im BIOS- und UEFI-Startmenü.'
+    xpTitle = 'Zusätzliche ISOs (WinPE / Windows)'
+    xpHeader = 'Jede ISO wird als separater Eintrag zum Startmenü hinzugefügt'
+    xpEmpty = 'Noch keine zusätzliche ISO. Klicken Sie auf „ISO hinzufügen...“, um eine hinzuzufügen.'
+    xpHint = 'WIM-Dateien behalten ihren Pfad aus der ISO; ist dieser schon belegt, werden sie in sources\wbs_peN.wim umbenannt. Nur ISOs mit Windows Boot Manager können hinzugefügt werden. Ältere WinPE-Versionen starten bei aktivem Secure Boot eventuell nicht. Mehrere Windows-Setup-ISOs sind möglich.'
+    xpAdd = 'ISO hinzufügen...'
+    logXpNoneFw = 'Startmenü ({0}): kein zusätzlicher Eintrag ausgewählt; im {0}-Modus startet das Hauptabbild ohne Menü'
+    xpPickOneFw = 'Kein {0}-Eintrag ausgewählt. Im {0}-Modus wird kein Menü angezeigt und das Hauptabbild startet direkt.'
+    errXpNone = '{0}: Wählen Sie mindestens einen Eintrag aus.'
+    errXpWinSetup = '{0}: Die boot.wim dieser Windows-Setup-ISO konnte nicht vorbereitet werden. Da sich bereits ein anderes Windows-Setup auf dem Laufwerk befindet, kann diese ISO nicht hinzugefügt werden. Details finden Sie im Protokoll.'
+    logXpWinInst = '{0}: Installationsabbild -> {1}'
+    logBootWimSetup = 'boot.wim (Index {0}): Das Setup verwendet {1}.'
+    logXpWin = '{0}: Windows-Setup-ISO. Die Setup-Optionen (Windows-11-Anforderungsumgehung, unbeaufsichtigtes Setup) werden darauf angewendet.'
+    xpPickTools = 'BIOS-Tools'
+    xpPickEntries = 'WinPE-Einträge'
+    xpPickSub = 'Wählen Sie aus, was zum Startmenü hinzugefügt wird. WIM-Dateien deaktivierter Einträge werden nicht kopiert.'
+    xpPickTitle = '{0}: Startmenüeinträge'
+    xpPick = 'Einträge {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'ISO von einem USB-Laufwerk erstellen'
+    isoSub = 'Für mit WinBoot Studio erstellte Laufwerke. Die ISO startet per BIOS und UEFI.'
+    isoDevice = 'USB-Laufwerk'
+    isoOut = 'ISO speichern als'
+    btnIsoCreate = 'ISO erstellen'
+    isoInfo = 'Erstellt mit WinBoot Studio {0} am {1}'
+    isoModeSetup = 'Windows-Setup'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} ist bereits vorhanden. Ersetzen?'
+    errIsoNotWbs = 'Dieses Laufwerk wurde nicht mit WinBoot Studio vorbereitet (oder die Vorbereitung wurde nicht abgeschlossen). Eine ISO kann nur von einem mit WinBoot Studio 2.0 oder höher vorbereiteten Laufwerk erstellt werden.'
+    errIsoWtg = 'Von einem Windows-To-Go-Laufwerk kann keine ISO erstellt werden.'
+    errIsoChanged = 'Die Partitionen dieses Laufwerks wurden nach der Vorbereitung durch WinBoot Studio geändert, daher kann keine ISO erstellt werden.'
+    errIsoNoOut = 'Wählen Sie einen gültigen Speicherort für die ISO-Datei aus.'
+    errIsoSameDisk = 'Die ISO kann nicht auf dem Laufwerk gespeichert werden, aus dem sie erstellt wird.'
+    errIsoSpace = 'Nicht genug freier Speicherplatz in {0}: {1:N1} GB benötigt, {2:N1} GB frei.'
+    errIsoNoBoot = 'Auf dem Laufwerk wurde kein CD-Startabbild gefunden (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). Eine startfähige ISO kann nicht erstellt werden.'
+    stIsoRead = 'Laufwerk wird gelesen...'
+    stIsoBuild = 'ISO-Dateisystem wird vorbereitet...'
+    stIsoWrite = '{0} wird geschrieben...'
+    dtIsoWrite = '{0} / {1}  -  verbleibende Zeit {2}'
+    stIsoDone = 'Fertig. Die ISO-Datei ist bereit.'
+    logIsoStart = 'ISO: {0}  ->  {1}'
+    logIsoOpen = 'Partition {0} als {1} zum Lesen geöffnet'
+    logIsoFiles = '{0} Dateien, {1:N2} GB ({2} Dateien der Hauptpartition befanden sich ebenfalls auf der Startpartition; es werden die der Startpartition verwendet)'
+    logIsoBoot = '{0} Startabbild: {1}'
+    logIsoNoPrompt = '{0}: Die ISO startet ohne die Aufforderung „Beliebige Taste drücken, um von CD oder DVD zu starten“ ({1})'
+    logIsoNoFw = 'Kein {0}-Startabbild: Die ISO startet nicht im {0}-Modus.'
+    logIsoDone = 'ISO geschrieben: {0} ({1})'
+    logWbsIdFail = 'Die WinBoot-Studio-Laufwerksmarkierung konnte nicht geschrieben werden (USB -> ISO funktioniert mit diesem Laufwerk nicht): {0}'
+    errXpNoBcd = '{0}
+
+Diese ISO startet keine WIM-Datei über den Windows Boot Manager (kein geeigneter BCD-Eintrag), daher kann sie nicht zum Startmenü hinzugefügt werden.'
+    errXpDup = '{0} befindet sich bereits in der Liste oder ist das Hauptabbild.'
+    errXpMax = 'Es können höchstens {0} zusätzliche ISOs hinzugefügt werden.'
+    errXpName = 'Jede ISO benötigt einen Menünamen.'
+    errXpGone = 'Die zusätzliche ISO kann nicht gefunden werden:
+{0}'
+    errXpBcd = 'Der Startmenüeintrag „{0}“ konnte nicht hinzugefügt werden.'
+    stXpPrepare = 'Zusätzliche ISOs werden vorbereitet...'
+    stXpMenu = 'Zusätzliche ISOs werden zum Startmenü hinzugefügt...'
+    logXp = 'Startmenü ({2}): „{0}“ -> {1}'
+    logXpSkip = '„{0}“ wurde nicht zum {1}-Startmenü hinzugefügt: {2}'
+    logXpNoMenu = 'das Hauptabbild hat kein solches Startmenü'
+    logXpArch = 'Architektur {0}, {1} wird benötigt'
+    logXpKept = '{0}: {1} Datei(en), die sich bereits auf dem Laufwerk befanden, wurden beibehalten'
+    logXpAdd = 'Zusätzliche ISO: {0} | Architektur: {1} | Start: {2} | Einträge: {3}'
+    logXpPlan = 'Zusätzliche ISO: „{0}“ | {1} | {2} | {3} | {4}'
+    logXpMade = 'Zusätzliche ISO: Die ISO hat kein verwendbares {0}-Startmenü; der Eintrag wurde aus dem {1}-Menü erstellt ({2})'
+    xpDefault = 'Standardeintrag (startet, wenn die Wartezeit abgelaufen ist)'
+    xpTimeout = 'Wartezeit des Startmenüs (Sekunden)'
+    xpTimeoutZero = '0 Sekunden: Das Menü wird nicht angezeigt und der Standardeintrag startet sofort.'
+    xpDefMain = 'Hauptabbild'
+    errXpTimeout = 'Die Wartezeit des Startmenüs muss eine Zahl zwischen 0 und 999 Sekunden sein.'
+    logXpBoot = 'Startmenü ({0}): Standard „{1}“, Wartezeit {2} s'
+    xpMainName = 'Menüname des Hauptabbilds'
+    logXpMainName = 'Startmenü ({0}): Das Hauptabbild wird als „{1}“ angezeigt'
+    logXpMainKept = 'Startmenü ({0}): Das Hauptabbild hat {1} eigene Einträge; deren Namen wurden beibehalten'
+    logXpToolsFound = 'Zusätzliche ISO: {0} BIOS-Tools gefunden'
+    logXpToolsName = '{0}: {1} Tools'
+    logXpToolsMain = '{0}: Die BIOS-Tools erscheinen im Hauptmenü (der Start-Manager des Hauptabbilds, {1}, zeigt möglicherweise kein Tools-Menü an)'
+    logXpTool = 'Startmenü (BIOS): Tool „{0}“ -> \{1}'
+    tgEmpty = 'Leeres UEFI:NTFS-Laufwerk (ohne Abbild)'
+    infoEmpty = 'Es wird kein Abbild kopiert. Kopieren Sie Ihre Startdateien und Tools später auf die NTFS-Partition.'
+    hintEmpty = 'Versteckte UEFI:NTFS-Partition + leere Hauptpartition. Mit MBR startet \bootmgr auch per BIOS.'
+    logEmpty = 'Leeres Laufwerk: Es wird kein Abbild kopiert'
+    logBiosOk = 'BIOS: MBR-Startcode, aktive Partition und {0}-Startcode, der \bootmgr lädt, sind vorhanden'
+    logBiosNone = 'BIOS-Startcode konnte nicht geprüft werden oder fehlt ({0}); das Laufwerk startet eventuell nur per UEFI'
+    logBiosGpt = 'GPT: Das Laufwerk startet nur per UEFI (für BIOS MBR wählen)'
+    stDoneEmpty = 'Fertig. Kopieren Sie Ihre Startdateien und Tools nach {0}'
+    helpText = 'SO WIRD''S GEMACHT
+
+1. Schließen Sie Ihr USB-Laufwerk an. Es erscheint automatisch unter "Ziellaufwerk".
+   USB-HDD/SSD-Laufwerke und VHD/VHDX-Datenträger werden angezeigt, wenn der passende
+   Schalter eingeschaltet ist.
+
+2. Klicken Sie auf "Durchsuchen..." und wählen Sie:
+   - eine Windows-Setup-ISO,
+   - eine WinPE- / startfähige ISO (Hiren''s, Strelec, Wiederherstellungstools, ...),
+   - oder install.wim / install.esd aus dem Ordner "sources" eines entpackten Setups.
+   - oder schalten Sie "Leeres UEFI:NTFS-Laufwerk (ohne Abbild)" ein: Das Laufwerk wird ohne Abbild
+     vorbereitet; Ihre eigenen Dateien (z. B. \efi\boot\bootx64.efi, \bootmgr) kopieren Sie später darauf.
+
+3. Modus:
+   - Startfähiger Datenträger: erstellt ein Windows-Setup- oder WinPE-USB-Laufwerk.
+   - Windows To Go: ein tragbares Windows, das direkt vom Laufwerk läuft.
+
+4. Partitionslayout:
+   - Automatisch: Es wird das beste Layout für das Abbild gewählt (empfohlen).
+   Alle drei Layouts funktionieren mit Secure Boot.
+   - FAT32 + NTFS: startet unter BIOS und UEFI.
+     Windows: Startdateien auf FAT32, Setup-Dateien auf NTFS (install.wim über 4 GB
+     wird unterstützt).
+     WinPE: Die ISO kommt auf FAT32, der Rest des Laufwerks wird eine NTFS-Datenpartition.
+   - UEFI:NTFS: eine kleine versteckte UEFI:NTFS-Partition plus die ganze ISO auf NTFS.
+     Nötig, wenn das Abbild Dateien mit 4 GB oder mehr enthält.
+
+5. Partitionsschema: MBR startet unter BIOS und UEFI, GPT nur unter UEFI.
+
+6. Klicken Sie auf START. Bei Windows-Abbildern können Sie die Anforderungen von
+   Windows 11 entfernen, ein lokales Konto erstellen, die Datenschutzfragen
+   überspringen, BitLocker deaktivieren oder Ihre eigene AutoUnattend.xml verwenden.
+
+7. Zusätzliche ISOs (optional, Modus Startfähiger Datenträger): Mit "Zusätzliche ISOs
+   (WinPE / Windows)" können weitere WinPE- und Windows-Setup-ISOs auf dasselbe
+   Laufwerk gebracht werden (Multiboot-USB).
+   - Jede erhält einen eigenen Eintrag im BIOS- und UEFI-Startmenü. Verwendet bereits
+     eine andere WIM-Datei denselben Pfad, wird die neue automatisch umbenannt.
+   - Unter "Einträge" wird gewählt, welche WinPEs und BIOS-Tools (MemTest86+, Grub4Dos,
+     ...) einer ISO ins Menü kommen. Die WIM-Dateien der übrigen werden nicht kopiert.
+   - Der Menüname des Hauptabbilds, der Standardeintrag und die Wartezeit des Menüs
+     können eingestellt werden.
+   - Jede Windows-Setup-ISO installiert ihr eigenes Windows; die Setup-Optionen aus
+     Schritt 6 gelten auch dafür.
+   - Zusätzliche ISOs werden zum Hauptstartmenü des Laufwerks hinzugefügt. Die eigenen
+     Menüs einer ISO (z. B. das über Grub4Dos geöffnete Strelec-Menü) werden nicht
+     geändert und zeigen nur ihre eigenen Einträge.
+
+8. Bestätigen Sie die Warnung. ALLE DATEN AUF DEM GEWÄHLTEN LAUFWERK WERDEN GELÖSCHT.
+   Vom Antivirus blockierte Dateien (einige WinPE-Tools) werden ausgelassen und im
+   Protokoll aufgeführt; das Laufwerk wird trotzdem erstellt, nur diese Tools fehlen.
+
+9. USB -> ISO (optional): erstellt aus einem mit WinBoot Studio vorbereiteten Laufwerk
+   eine startfähige ISO-Datei (BIOS und UEFI), zusätzliche ISOs eingeschlossen. Nicht
+   möglich für Windows-To-Go-Laufwerke oder für Laufwerke, deren Partitionen später
+   geändert wurden.'
+}
+$Lang['es'] = @{
+    langName = 'Español'
+    subtitle = 'USB de arranque para instalar Windows, WinPE y Windows To Go'
+    btnAbout = 'Acerca de'
+    cardSource = 'Origen y destino'
+    cardOptions = 'Opciones'
+    lblImage = 'Imagen de arranque (ISO o install.wim / install.esd)'
+    imgPlaceholder = 'Seleccione una imagen ISO para empezar.'
+    btnBrowse = 'Examinar...'
+    lblDevice = 'Dispositivo de destino'
+    devNoneItem = 'No se encontró ningún dispositivo'
+    tgListHDD = 'Mostrar discos duros USB'
+    tgListVHD = 'Mostrar discos virtuales (VHD/VHDX)'
+    noteSafe = 'Los discos del sistema y de arranque nunca se muestran.'
+    removable = 'Extraíble'
+    fixed = 'Fijo'
+    lblMode = 'Modo'
+    modeBoot = 'Disco de arranque'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Diseño de particiones  (los 3 admiten Secure Boot)'
+    layAuto = 'Automático'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Automático: {0}. '
+    hintDualWin = 'Arranque en FAT32 + partición de instalación en NTFS. Arranca en BIOS y UEFI.'
+    hintDualPe = 'La ISO se escribe en FAT32; el espacio libre se convierte en una partición de datos NTFS.'
+    hintUefi = 'Partición oculta UEFI:NTFS + toda la ISO en NTFS. Se admiten archivos de más de 4 GB.'
+    hintWtg = 'Partición del sistema en FAT32 + partición de Windows en NTFS.'
+    hintDualBad = 'Esta imagen tiene archivos de 4 GB o más: no se puede usar FAT32 + NTFS.'
+    lblScheme = 'Esquema de particiones'
+    lblFS = 'Sistema de archivos'
+    hintScheme = 'MBR: BIOS + UEFI   |   GPT: solo UEFI'
+    lblLabel = 'Etiqueta de volumen'
+    lblCluster = 'Tamaño de clúster'
+    clDefault = 'Predeterminado'
+    bytes = 'bytes'
+    kb = 'KB'
+    tgQuick = 'Formato rápido'
+    btnLog = 'Registro'
+    btnStart = 'INICIAR'
+    btnClose = 'Cerrar'
+    btnCancel = 'Cancelar'
+    ready = 'Listo'
+    devFound = '{0} dispositivo(s) encontrado(s)'
+    devNone = 'No se encontró ningún dispositivo. Conecte una unidad USB o active "Mostrar discos duros USB".'
+    disk = 'Disco'
+    ttRefresh = 'Actualizar la lista de dispositivos'
+    pickTitle = 'Seleccione una imagen ISO, o install.wim/install.esd de una carpeta de instalación extraída'
+    fltAll = 'Imágenes'
+    fltIso = 'Imágenes ISO'
+    fltWim = 'Imagen de instalación de Windows'
+    fltXml = 'Archivos XML'
+    infoWindows = 'Instalación de Windows  |  {0}  |  {1} edición(es)  |  {2}'
+    infoPe = 'ISO de WinPE  |  {0}  |  archivo más grande {1}'
+    infoWim = 'Solo imagen de instalación (Windows To Go)  |  {0}  |  {1} edición(es)'
+    stScan = 'Analizando la imagen...'
+    scanOk = 'Imagen lista: {0}'
+    logImage = 'Imagen: {0} | Tipo: {1} | Etiqueta: {2} | Ediciones: {3} | Arquitectura: {4} | Compilación: {5}'
+    stPrepare = 'Preparando...'
+    stPartition = 'Particionando el dispositivo ({0})...'
+    stFormatBoot = 'Formateando la partición FAT32...'
+    stFormatMain = 'Formateando la partición {0}...'
+    stUefi = 'Escribiendo la partición UEFI:NTFS...'
+    stCopy = 'Copiando archivos...'
+    dtCopy = '{0}  -  quedan {1}'
+    stApply = 'Aplicando la imagen de Windows (índice {0})...'
+    stBcd = 'Configurando el menú de arranque...'
+    stBcdboot = 'Instalando los archivos de arranque...'
+    stUnattend = 'Escribiendo los archivos de instalación desatendida...'
+    stBootWim = 'Quitando los requisitos de Windows 11 de boot.wim...'
+    logBootWim = 'boot.wim (índice {0}): comprobaciones de requisitos de Windows 11 desactivadas en su registro.'
+    logBootWimFail = 'No se pudo modificar boot.wim ({0}). Se sigue usando el método AutoUnattend.xml.'
+    logBootWimSpace = 'No hay espacio libre suficiente en {0} para modificar boot.wim. Se sigue usando el método AutoUnattend.xml.'
+    stFinal = 'Finalizando, espere...'
+    stDone = 'Listo. La unidad está preparada.'
+    stCancelling = 'Cancelando, espere...'
+    stCancelled = 'Operación cancelada.'
+    stFailed = 'La operación ha fallado.'
+    logCopy = 'Copiando: {0}'
+    logCopyBlocked = 'Omitido, bloqueado por el antivirus: {0}'
+    logCopyBlockedSum = 'Se omitieron {0} archivo(s) bloqueado(s) por el antivirus. La unidad está lista; solo faltan las herramientas de esos archivos.'
+    stDoneBlocked = 'Listo, pero se dejaron fuera {0} archivo(s) bloqueado(s) por el antivirus (consulte el registro).'
+    logWritten = '{0} escrito.'
+    errTitle = 'Error'
+    warnTitle = 'Advertencia'
+    errNotBootable = 'Esta imagen no es de arranque (sin bootmgr ni cargador EFI\Boot) y no contiene install.wim/esd.'
+    errSwm = 'Las imágenes divididas (install.swm) no son compatibles.'
+    errFat32Big = 'Esta imagen no se puede escribir con el diseño FAT32 + NTFS (un archivo mide 4 GB o más, o los datos son demasiado grandes para FAT32). Use UEFI:NTFS o Automático.'
+    errTooSmall = 'El dispositivo de destino es demasiado pequeño. Necesario: {0:N1} GB, disponible: {1:N1} GB.'
+    errDiskpart = 'Diskpart ha fallado (código de salida {0}).'
+    errDism = 'DISM ha fallado (código de salida {0}).'
+    errBcdboot = 'BCDBoot ha fallado (código de salida {0}).'
+    errMount = 'No se pudo montar la imagen ISO.'
+    errNoLetter = 'No se pudo asignar una letra de unidad a la nueva partición.'
+    errSameDisk = 'La imagen seleccionada se encuentra en el dispositivo de destino. Elija otro dispositivo o mueva la imagen.'
+    errNoDevice = 'Seleccione un dispositivo de destino.'
+    errNoImage = 'Seleccione primero una imagen.'
+    errWtgNeedsWin = 'Windows To Go necesita una imagen de Windows que contenga install.wim o install.esd.'
+    errNeedsBoot = 'Esta imagen solo contiene install.wim/esd. Con ella solo es posible Windows To Go.'
+    errUefiImg = 'La imagen UEFI:NTFS incrustada está dañada (SHA-256 no coincide).'
+    errUefiPart = 'No se pudo crear o verificar la partición UEFI:NTFS.'
+    errUser = 'Nombre de usuario no válido. Use como máximo 20 caracteres y ninguno de estos: " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Seleccione un archivo AutoUnattend.xml válido.'
+    warnErase = 'SE BORRARÁ TODO EL DISCO INDICADO A CONTINUACIÓN, INCLUIDAS TODAS SUS PARTICIONES:
+
+{0}
+
+¿Desea continuar?'
+    lblParts = 'Particiones:'
+    noParts = 'ninguna'
+    noLabel = 'Sin etiqueta'
+    askCancel = '¿Desea cancelar la operación actual?
+
+El dispositivo podría quedar en un estado inutilizable.'
+    wtgRemovable = 'El dispositivo seleccionado se identifica como una unidad flash extraíble. Windows To Go puede ser lento en él y es posible que algunas funciones no funcionen correctamente.
+
+¿Continuar de todos modos?'
+    uxTitle = 'Experiencia de usuario de Windows'
+    uxHeader = 'Personalizar la instalación de Windows'
+    uxReq = 'Quitar el requisito de 4 GB+ de RAM, Secure Boot y TPM 2.0 (+ auto.cmd para actualizaciones)'
+    uxMSA = 'Quitar el requisito de una cuenta Microsoft en línea'
+    uxLocal = 'Crear una cuenta local con este nombre de usuario:'
+    uxRegional = 'Usar la configuración regional de este equipo (teclado, configuración regional, zona horaria)'
+    uxPrivacy = 'Desactivar la recopilación de datos (omitir las preguntas de privacidad)'
+    uxBitLocker = 'Desactivar el cifrado automático de dispositivo de BitLocker'
+    uxSan = 'Impedir que Windows To Go acceda a los discos internos'
+    uxCustom = 'Usar mi propio archivo AutoUnattend.xml:'
+    btnOK = 'Aceptar'
+    btnCancelDlg = 'Cancelar'
+    btnYes = 'Sí'
+    btnNo = 'No'
+    btnContinue = 'Borrar e iniciar'
+    btnCloseDlg = 'Cerrar'
+    edTitle = 'Edición de Windows'
+    edLabel = 'Elija la edición de Windows para la unidad Windows To Go:'
+    logTitle = 'Registro'
+    btnClear = 'Borrar'
+    btnSave = 'Guardar'
+    aboutTitle = 'Acerca de'
+    aboutBy = 'Esta aplicación fue programada por Abdullah ERTÜRK.'
+    credits = 'Basado en el trabajo de: @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd: AveYo. UEFI:NTFS: Pete Batard (GPLv2+).'
+    uacFail = '¡Error en la elevación de UAC para obtener privilegios de administrador!
+
+Haga clic con el botón derecho en el script y seleccione "Ejecutar como administrador".'
+    uiFail = 'No se pudo compilar la interfaz de usuario:'
+    logStart = '{0} v{1} iniciado - Windows {2}'
+    logDev = 'Dispositivo de destino: {0}'
+    logMode = 'Modo: {0} | Diseño: {1} | Esquema: {2} | Sistema de archivos: {3} | Clúster: {4} | Etiqueta: {5} | Rápido: {6}'
+    logEdition = 'Edición: {0} (índice {1})'
+    logUx = 'Opciones de instalación: {0}'
+    logDone = 'Operación completada en {0}.'
+    logNone = 'ninguna'
+    btnExtras = 'ISO adicionales (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'ISO adicionales: solo unidad de arranque'
+    ttExtras = 'Añada más ISO de WinPE o de instalación de Windows a la unidad. Cada una obtiene su propia entrada en el menú de arranque BIOS y UEFI.'
+    xpTitle = 'ISO adicionales (WinPE / Windows)'
+    xpHeader = 'Cada ISO se añade al menú de arranque como una entrada independiente'
+    xpEmpty = 'Aún no hay ninguna ISO adicional. Haga clic en "Añadir ISO..." para añadir una.'
+    xpHint = 'Los archivos WIM se copian con su ruta dentro de la ISO; si otro archivo ya usa esa ruta, se renombran a sources\wbs_peN.wim. Solo se pueden añadir ISO que arranquen con el Administrador de arranque de Windows. Es posible que las versiones antiguas de WinPE no arranquen con Secure Boot activado. También se puede añadir más de una ISO de instalación de Windows.'
+    xpAdd = 'Añadir ISO...'
+    logXpNoneFw = 'Menú de arranque ({0}): no se eligió ninguna entrada adicional; en modo {0} la imagen principal arranca sin menú'
+    xpPickOneFw = 'No se eligió ninguna entrada {0}. En modo {0} no se muestra ningún menú y la imagen principal arranca directamente.'
+    errXpNone = '{0}: elija al menos una entrada.'
+    errXpWinSetup = '{0}: no se pudo preparar el boot.wim de esta ISO de instalación de Windows. Como hay otra instalación de Windows en la unidad, esta ISO no se puede añadir. Consulte el registro para más detalles.'
+    logXpWinInst = '{0}: imagen de instalación -> {1}'
+    logBootWimSetup = 'boot.wim (índice {0}): la instalación usará {1}.'
+    logXpWin = '{0}: ISO de instalación de Windows. Se le aplican las opciones de instalación (omisión de requisitos de Windows 11, instalación desatendida).'
+    xpPickTools = 'Herramientas BIOS'
+    xpPickEntries = 'Entradas de WinPE'
+    xpPickSub = 'Elija qué se añade al menú de arranque. Los archivos WIM de las entradas desactivadas no se copian.'
+    xpPickTitle = '{0}: entradas del menú de arranque'
+    xpPick = 'Entradas {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'Crear una ISO a partir de una unidad USB'
+    isoSub = 'Para unidades preparadas con WinBoot Studio. La ISO arranca en BIOS y UEFI.'
+    isoDevice = 'Unidad USB'
+    isoOut = 'Guardar la ISO como'
+    btnIsoCreate = 'Crear ISO'
+    isoInfo = 'Preparada con WinBoot Studio {0} el {1}'
+    isoModeSetup = 'Instalación de Windows'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} ya existe. ¿Reemplazarlo?'
+    errIsoNotWbs = 'Esta unidad no fue preparada con WinBoot Studio (o su preparación no terminó). Solo se puede crear una ISO a partir de una unidad preparada con WinBoot Studio 2.0 o posterior.'
+    errIsoWtg = 'No se puede crear una ISO a partir de una unidad Windows To Go.'
+    errIsoChanged = 'Las particiones de esta unidad se modificaron después de que WinBoot Studio la preparara, por lo que no se puede crear una ISO.'
+    errIsoNoOut = 'Elija una ubicación válida para guardar el archivo ISO.'
+    errIsoSameDisk = 'La ISO no se puede guardar en la unidad a partir de la cual se crea.'
+    errIsoSpace = 'No hay espacio libre suficiente en {0}: se necesitan {1:N1} GB, hay {2:N1} GB libres.'
+    errIsoNoBoot = 'No se encontró ninguna imagen de arranque de CD en la unidad (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). No se puede crear una ISO de arranque.'
+    stIsoRead = 'Leyendo la unidad...'
+    stIsoBuild = 'Preparando el sistema de archivos de la ISO...'
+    stIsoWrite = 'Escribiendo {0}...'
+    dtIsoWrite = '{0} / {1}  -  tiempo restante {2}'
+    stIsoDone = 'Listo. El archivo ISO está preparado.'
+    logIsoStart = 'ISO: {0}  ->  {1}'
+    logIsoOpen = 'Partición {0} abierta como {1} para lectura'
+    logIsoFiles = '{0} archivos, {1:N2} GB ({2} archivos de la partición principal también estaban en la partición de arranque; se usan los de la partición de arranque)'
+    logIsoBoot = 'Imagen de arranque {0}: {1}'
+    logIsoNoPrompt = '{0}: la ISO arranca sin el mensaje "Presione cualquier tecla para arrancar desde CD o DVD" ({1})'
+    logIsoNoFw = 'Sin imagen de arranque {0}: la ISO no arrancará en modo {0}.'
+    logIsoDone = 'ISO escrita: {0} ({1})'
+    logWbsIdFail = 'No se pudo escribir el marcador de unidad de WinBoot Studio (USB -> ISO no funcionará con esta unidad): {0}'
+    errXpNoBcd = '{0}
+
+Esta ISO no inicia un archivo WIM mediante el Administrador de arranque de Windows (no hay una entrada BCD adecuada), por lo que no se puede añadir al menú de arranque.'
+    errXpDup = '{0} ya está en la lista o es la imagen principal.'
+    errXpMax = 'Se pueden añadir como máximo {0} ISO adicionales.'
+    errXpName = 'Cada ISO necesita un nombre de menú.'
+    errXpGone = 'No se encuentra la ISO adicional:
+{0}'
+    errXpBcd = 'No se pudo añadir la entrada de menú de arranque "{0}".'
+    stXpPrepare = 'Preparando las ISO adicionales...'
+    stXpMenu = 'Añadiendo las ISO adicionales al menú de arranque...'
+    logXp = 'Menú de arranque ({2}): "{0}" -> {1}'
+    logXpSkip = '"{0}" no se añadió al menú de arranque {1}: {2}'
+    logXpNoMenu = 'la imagen principal no tiene ese menú de arranque'
+    logXpArch = 'arquitectura {0}, se necesita {1}'
+    logXpKept = '{0}: se conservaron {1} archivo(s) que ya estaban en la unidad'
+    logXpAdd = 'ISO adicional: {0} | Arquitectura: {1} | Arranque: {2} | Entradas: {3}'
+    logXpPlan = 'ISO adicional: "{0}" | {1} | {2} | {3} | {4}'
+    logXpMade = 'ISO adicional: la ISO no tiene un menú de arranque {0} utilizable; la entrada se creó a partir del de {1} ({2})'
+    xpDefault = 'Entrada predeterminada (arranca al terminar la espera)'
+    xpTimeout = 'Espera del menú de arranque (segundos)'
+    xpTimeoutZero = '0 segundos: el menú no se muestra y la entrada predeterminada arranca de inmediato.'
+    xpDefMain = 'Imagen principal'
+    errXpTimeout = 'La espera del menú de arranque debe ser un número de 0 a 999 segundos.'
+    logXpBoot = 'Menú de arranque ({0}): predeterminada "{1}", espera {2} s'
+    xpMainName = 'Nombre de menú de la imagen principal'
+    logXpMainName = 'Menú de arranque ({0}): la imagen principal se muestra como "{1}"'
+    logXpMainKept = 'Menú de arranque ({0}): la imagen principal tiene {1} entradas propias; se conservaron sus nombres'
+    logXpToolsFound = 'ISO adicional: {0} herramientas BIOS encontradas'
+    logXpToolsName = '{0}: {1} herramientas'
+    logXpToolsMain = '{0}: las herramientas BIOS van al menú principal (el administrador de arranque de la imagen principal, {1}, puede no mostrar un menú de herramientas)'
+    logXpTool = 'Menú de arranque (BIOS): herramienta "{0}" -> \{1}'
+    tgEmpty = 'Unidad UEFI:NTFS vacía (sin imagen)'
+    infoEmpty = 'No se copia ninguna imagen. Copie después sus archivos de arranque y herramientas a la partición NTFS.'
+    hintEmpty = 'Partición UEFI:NTFS oculta + partición principal vacía. Con MBR, \bootmgr también arranca en BIOS.'
+    logEmpty = 'Unidad vacía: no se copia ninguna imagen'
+    logBiosOk = 'BIOS: código de arranque MBR, partición activa y código de arranque {0} que carga \bootmgr listos'
+    logBiosNone = 'No se pudo comprobar el código de arranque BIOS o falta ({0}); la unidad puede arrancar solo en UEFI'
+    logBiosGpt = 'GPT: la unidad arranca solo en UEFI (elija MBR para BIOS)'
+    stDoneEmpty = 'Listo. Copie sus archivos de arranque y herramientas a {0}'
+    helpText = 'CÓMO USAR
+
+1. Conecte su unidad USB. Aparece automáticamente en "Dispositivo de destino".
+   Las unidades USB HDD/SSD y los discos VHD/VHDX se muestran cuando el interruptor correspondiente está activado.
+
+2. Haga clic en "Examinar..." y elija:
+   - una ISO de instalación de Windows,
+   - una ISO WinPE / de arranque (Hiren''s, Strelec, herramientas de recuperación, ...),
+   - o install.wim / install.esd de la carpeta "sources" de una instalación extraída.
+   - o active "Unidad UEFI:NTFS vacía (sin imagen)": la unidad se prepara sin imagen y
+     después copia sus propios archivos (p. ej. \efi\boot\bootx64.efi, \bootmgr).
+
+3. Modo:
+   - Disco de arranque: crea una unidad USB de instalación de Windows o WinPE.
+   - Windows To Go: un Windows portátil que se ejecuta directamente desde la unidad.
+
+4. Diseño de particiones:
+   - Automático: se elige el mejor diseño para la imagen (recomendado).
+   Los tres diseños funcionan con Secure Boot.
+   - FAT32 + NTFS: arranca en BIOS y UEFI.
+     Windows: archivos de arranque en FAT32, archivos de instalación en NTFS (se admite install.wim de más de 4 GB).
+     WinPE: la ISO va a FAT32 y el resto de la unidad se convierte en una partición de datos NTFS.
+   - UEFI:NTFS: una pequeña partición oculta UEFI:NTFS más toda la ISO en NTFS.
+     Necesario cuando la imagen tiene archivos de 4 GB o más.
+
+5. Esquema de particiones: MBR arranca en BIOS y UEFI, GPT solo en UEFI.
+
+6. Haga clic en INICIAR. Para las imágenes de Windows puede quitar los requisitos de Windows 11,
+   crear una cuenta local, omitir las preguntas de privacidad, desactivar BitLocker o usar su
+   propio AutoUnattend.xml.
+
+7. ISO adicionales (opcional, modo Disco de arranque): con "ISO adicionales (WinPE / Windows)"
+   se pueden poner más ISO de WinPE y de instalación de Windows en la misma unidad (USB multiarranque).
+   - Cada una obtiene su propia entrada en el menú de arranque BIOS y UEFI. Si otro archivo WIM
+     ya usa la misma ruta, el nuevo se renombra automáticamente.
+   - "Entradas" elige qué WinPE y herramientas BIOS (MemTest86+, Grub4Dos, ...) de una
+     ISO van al menú. Los archivos WIM de las demás no se copian.
+   - Se pueden definir el nombre de menú de la imagen principal, la entrada predeterminada y el tiempo de espera del menú.
+   - Cada ISO de instalación de Windows instala su propio Windows; las opciones de instalación del paso 6
+     también se le aplican.
+   - Las ISO adicionales se añaden al menú de arranque principal de la unidad. Los menús propios de una ISO
+     (p. ej., el menú de Strelec abierto desde Grub4Dos) no se modifican y solo muestran sus propias entradas.
+
+8. Confirme la advertencia. SE BORRARÁN TODOS LOS DATOS DE LA UNIDAD SELECCIONADA.
+   Los archivos bloqueados por el antivirus (algunas herramientas WinPE) se omiten y se enumeran en el
+   registro; la unidad se crea igualmente, solo faltan esas herramientas.
+
+9. USB -> ISO (opcional): crea un archivo ISO de arranque (BIOS y UEFI) a partir de una unidad
+   preparada con WinBoot Studio, incluidas las ISO adicionales. No es posible para unidades
+   Windows To Go ni para unidades cuyas particiones se hayan cambiado después.'
+}
+$Lang['fr'] = @{
+    langName = 'Français'
+    subtitle = 'Clés USB amorçables pour Windows, WinPE et Windows To Go'
+    btnAbout = 'À propos'
+    cardSource = 'Source et cible'
+    cardOptions = 'Options'
+    lblImage = 'Image de démarrage (ISO ou install.wim / install.esd)'
+    imgPlaceholder = 'Sélectionnez une image ISO pour commencer.'
+    btnBrowse = 'Parcourir...'
+    lblDevice = 'Périphérique cible'
+    devNoneItem = 'Aucun périphérique trouvé'
+    tgListHDD = 'Afficher les disques durs USB'
+    tgListVHD = 'Afficher les disques virtuels (VHD/VHDX)'
+    noteSafe = 'Les disques système et de démarrage ne sont pas affichés.'
+    removable = 'Amovible'
+    fixed = 'Fixe'
+    lblMode = 'Mode'
+    modeBoot = 'Disque amorçable'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Partitionnement  (les 3 gèrent Secure Boot)'
+    layAuto = 'Automatique'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Automatique : {0}. '
+    hintDualWin = 'Démarrage FAT32 + partition d''installation NTFS. Démarre en BIOS et en UEFI.'
+    hintDualPe = 'L''ISO est écrite sur FAT32 ; l''espace libre devient une partition de données NTFS.'
+    hintUefi = 'Partition UEFI:NTFS masquée + ISO entière sur NTFS. Fichiers de plus de 4 Go acceptés.'
+    hintWtg = 'Partition système FAT32 + partition Windows NTFS.'
+    hintDualBad = 'Cette image contient des fichiers de 4 Go ou plus : FAT32 + NTFS ne peut pas être utilisé.'
+    lblScheme = 'Schéma de partition'
+    lblFS = 'Système de fichiers'
+    hintScheme = 'MBR : BIOS + UEFI   |   GPT : UEFI uniquement'
+    lblLabel = 'Nom du volume'
+    lblCluster = 'Taille de cluster'
+    clDefault = 'Par défaut'
+    bytes = 'octets'
+    kb = 'Ko'
+    tgQuick = 'Formatage rapide'
+    btnLog = 'Journal'
+    btnStart = 'DÉMARRER'
+    btnClose = 'Fermer'
+    btnCancel = 'Annuler'
+    ready = 'Prêt'
+    devFound = '{0} périphérique(s) trouvé(s)'
+    devNone = 'Aucun périphérique trouvé. Branchez une clé USB ou activez « Afficher les disques durs USB ».'
+    disk = 'Disque'
+    ttRefresh = 'Actualiser la liste des périphériques'
+    pickTitle = 'Sélectionnez une image ISO, ou install.wim/install.esd depuis un dossier d''installation extrait'
+    fltAll = 'Images'
+    fltIso = 'Images ISO'
+    fltWim = 'Image d''installation Windows'
+    fltXml = 'Fichiers XML'
+    infoWindows = 'Installation de Windows  |  {0}  |  {1} édition(s)  |  {2}'
+    infoPe = 'ISO WinPE  |  {0}  |  plus gros fichier {1}'
+    infoWim = 'Image d''installation uniquement (Windows To Go)  |  {0}  |  {1} édition(s)'
+    stScan = 'Analyse de l''image...'
+    scanOk = 'Image prête : {0}'
+    logImage = 'Image : {0} | Type : {1} | Libellé : {2} | Éditions : {3} | Architecture : {4} | Build : {5}'
+    stPrepare = 'Préparation...'
+    stPartition = 'Partitionnement du périphérique ({0})...'
+    stFormatBoot = 'Formatage de la partition FAT32...'
+    stFormatMain = 'Formatage de la partition {0}...'
+    stUefi = 'Écriture de la partition UEFI:NTFS...'
+    stCopy = 'Copie des fichiers...'
+    dtCopy = '{0}  -  {1} restant(s)'
+    stApply = 'Application de l''image Windows (index {0})...'
+    stBcd = 'Configuration du menu de démarrage...'
+    stBcdboot = 'Installation des fichiers de démarrage...'
+    stUnattend = 'Écriture des fichiers d''installation sans surveillance...'
+    stBootWim = 'Suppression des exigences de Windows 11 de boot.wim...'
+    logBootWim = 'boot.wim (index {0}) : vérifications des exigences de Windows 11 désactivées dans son registre.'
+    logBootWimFail = 'Impossible de modifier boot.wim ({0}). La méthode AutoUnattend.xml est toujours utilisée.'
+    logBootWimSpace = 'Espace libre insuffisant sur {0} pour modifier boot.wim. La méthode AutoUnattend.xml est toujours utilisée.'
+    stFinal = 'Finalisation, veuillez patienter...'
+    stDone = 'Terminé. Le lecteur est prêt.'
+    stCancelling = 'Annulation, veuillez patienter...'
+    stCancelled = 'Opération annulée.'
+    stFailed = 'L''opération a échoué.'
+    logCopy = 'Copie : {0}'
+    logCopyBlocked = 'Ignoré, bloqué par l''antivirus : {0}'
+    logCopyBlockedSum = '{0} fichier(s) bloqué(s) par l''antivirus ont été ignorés. Le lecteur est prêt ; seuls les outils de ces fichiers manquent.'
+    stDoneBlocked = 'Terminé, mais {0} fichier(s) bloqué(s) par l''antivirus ont été omis (voir le journal).'
+    logWritten = '{0} écrit.'
+    errTitle = 'Erreur'
+    warnTitle = 'Avertissement'
+    errNotBootable = 'Cette image n''est pas amorçable (ni bootmgr ni chargeur EFI\Boot) et ne contient pas install.wim/esd.'
+    errSwm = 'Les images fractionnées (install.swm) ne sont pas prises en charge.'
+    errFat32Big = 'Cette image ne peut pas être écrite avec la disposition FAT32 + NTFS (un fichier fait 4 Go ou plus, ou les données sont trop volumineuses pour FAT32). Utilisez UEFI:NTFS ou Automatique.'
+    errTooSmall = 'Le périphérique cible est trop petit. Requis : {0:N1} Go, disponible : {1:N1} Go.'
+    errDiskpart = 'Échec de Diskpart (code de sortie {0}).'
+    errDism = 'Échec de DISM (code de sortie {0}).'
+    errBcdboot = 'Échec de BCDBoot (code de sortie {0}).'
+    errMount = 'Impossible de monter l''image ISO.'
+    errNoLetter = 'Impossible d''attribuer une lettre de lecteur à la nouvelle partition.'
+    errSameDisk = 'L''image sélectionnée se trouve sur le périphérique cible. Choisissez un autre périphérique ou déplacez l''image.'
+    errNoDevice = 'Veuillez sélectionner un périphérique cible.'
+    errNoImage = 'Veuillez d''abord sélectionner une image.'
+    errWtgNeedsWin = 'Windows To Go nécessite une image Windows contenant install.wim ou install.esd.'
+    errNeedsBoot = 'Cette image contient uniquement install.wim/esd. Seul Windows To Go est possible avec elle.'
+    errUefiImg = 'L''image UEFI:NTFS intégrée est endommagée (SHA-256 différent).'
+    errUefiPart = 'Impossible de créer ou de vérifier la partition UEFI:NTFS.'
+    errUser = 'Nom d''utilisateur non valide. Utilisez au maximum 20 caractères et aucun de ceux-ci : " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Veuillez sélectionner un fichier AutoUnattend.xml valide.'
+    warnErase = 'TOUT LE DISQUE CI-DESSOUS SERA EFFACÉ, Y COMPRIS TOUTES SES PARTITIONS :
+
+{0}
+
+Voulez-vous continuer ?'
+    lblParts = 'Partitions :'
+    noParts = 'aucune'
+    noLabel = 'Sans nom'
+    askCancel = 'Voulez-vous annuler l''opération en cours ?
+
+Le périphérique risque de rester dans un état inutilisable.'
+    wtgRemovable = 'Le périphérique sélectionné se déclare comme une clé flash amovible. Windows To Go peut y être lent et certaines fonctionnalités peuvent ne pas fonctionner correctement.
+
+Continuer quand même ?'
+    uxTitle = 'Expérience utilisateur Windows'
+    uxHeader = 'Personnaliser l''installation de Windows'
+    uxReq = 'Supprimer l''exigence de 4 Go+ de RAM, Secure Boot et TPM 2.0 (+ auto.cmd pour les mises à niveau)'
+    uxMSA = 'Supprimer l''exigence d''un compte Microsoft en ligne'
+    uxLocal = 'Créer un compte local avec ce nom d''utilisateur :'
+    uxRegional = 'Utiliser les paramètres régionaux de cet ordinateur (clavier, région, fuseau horaire)'
+    uxPrivacy = 'Désactiver la collecte de données (ignorer les questions de confidentialité)'
+    uxBitLocker = 'Désactiver le chiffrement automatique de l''appareil BitLocker'
+    uxSan = 'Empêcher Windows To Go d''accéder aux disques internes'
+    uxCustom = 'Utiliser mon propre fichier AutoUnattend.xml :'
+    btnOK = 'OK'
+    btnCancelDlg = 'Annuler'
+    btnYes = 'Oui'
+    btnNo = 'Non'
+    btnContinue = 'Effacer et démarrer'
+    btnCloseDlg = 'Fermer'
+    edTitle = 'Édition de Windows'
+    edLabel = 'Choisissez l''édition de Windows pour le lecteur Windows To Go :'
+    logTitle = 'Journal'
+    btnClear = 'Effacer'
+    btnSave = 'Enregistrer'
+    aboutTitle = 'À propos'
+    aboutBy = 'Cette application a été programmée par Abdullah ERTÜRK.'
+    credits = 'Basé sur le travail de : @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd : AveYo. UEFI:NTFS : Pete Batard (GPLv2+).'
+    uacFail = 'Échec de l''élévation UAC pour les privilèges d''administrateur !
+
+Faites un clic droit sur le script et sélectionnez « Exécuter en tant qu''administrateur ».'
+    uiFail = 'Impossible de compiler l''interface utilisateur :'
+    logStart = '{0} v{1} démarré - Windows {2}'
+    logDev = 'Périphérique cible : {0}'
+    logMode = 'Mode : {0} | Disposition : {1} | Schéma : {2} | Système de fichiers : {3} | Cluster : {4} | Nom : {5} | Rapide : {6}'
+    logEdition = 'Édition : {0} (index {1})'
+    logUx = 'Options d''installation : {0}'
+    logDone = 'Opération terminée en {0}.'
+    logNone = 'aucune'
+    btnExtras = 'ISO supplémentaires (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'ISO supplémentaires : lecteur amorçable uniquement'
+    ttExtras = 'Ajoutez d''autres ISO WinPE ou d''installation de Windows au lecteur. Chacune obtient sa propre entrée dans le menu de démarrage BIOS et UEFI.'
+    xpTitle = 'ISO supplémentaires (WinPE / Windows)'
+    xpHeader = 'Chaque ISO est ajoutée au menu de démarrage comme une entrée distincte'
+    xpEmpty = 'Aucune ISO supplémentaire pour l''instant. Cliquez sur « Ajouter une ISO... » pour en ajouter une.'
+    xpHint = 'Les fichiers WIM gardent leur chemin dans l''ISO ; s''il est déjà utilisé, ils sont renommés en sources\wbs_peN.wim. Seules les ISO qui démarrent avec le Gestionnaire de démarrage Windows peuvent être ajoutées. Les anciens WinPE peuvent ne pas démarrer avec Secure Boot activé. Plusieurs ISO d''installation de Windows sont possibles.'
+    xpAdd = 'Ajouter une ISO...'
+    logXpNoneFw = 'Menu de démarrage ({0}) : aucune entrée supplémentaire choisie ; en mode {0}, l''image principale démarre sans menu'
+    xpPickOneFw = 'Aucune entrée {0} n''est choisie. En mode {0}, aucun menu n''est affiché et l''image principale démarre directement.'
+    errXpNone = '{0} : choisissez au moins une entrée.'
+    errXpWinSetup = '{0} : le boot.wim de cette ISO d''installation de Windows n''a pas pu être préparé. Comme une autre installation de Windows se trouve sur le lecteur, cette ISO ne peut pas être ajoutée. Consultez le journal pour plus de détails.'
+    logXpWinInst = '{0} : image d''installation -> {1}'
+    logBootWimSetup = 'boot.wim (index {0}) : le programme d''installation utilisera {1}.'
+    logXpWin = '{0} : ISO d''installation de Windows. Les options d''installation (contournement des exigences de Windows 11, installation sans surveillance) lui sont appliquées.'
+    xpPickTools = 'Outils BIOS'
+    xpPickEntries = 'Entrées WinPE'
+    xpPickSub = 'Choisissez ce qui est ajouté au menu de démarrage. Les fichiers WIM des entrées désactivées ne sont pas copiés.'
+    xpPickTitle = '{0} : entrées du menu de démarrage'
+    xpPick = 'Entrées {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'Créer une ISO à partir d''une clé USB'
+    isoSub = 'Pour les lecteurs préparés avec WinBoot Studio. L''ISO démarre en BIOS et UEFI.'
+    isoDevice = 'Clé USB'
+    isoOut = 'Enregistrer l''ISO sous'
+    btnIsoCreate = 'Créer l''ISO'
+    isoInfo = 'Préparé avec WinBoot Studio {0} le {1}'
+    isoModeSetup = 'Installation de Windows'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} existe déjà. Le remplacer ?'
+    errIsoNotWbs = 'Ce lecteur n''a pas été préparé avec WinBoot Studio (ou sa préparation n''est pas terminée). Une ISO ne peut être créée qu''à partir d''un lecteur préparé avec WinBoot Studio 2.0 ou version ultérieure.'
+    errIsoWtg = 'Une ISO ne peut pas être créée à partir d''un lecteur Windows To Go.'
+    errIsoChanged = 'Les partitions de ce lecteur ont été modifiées après sa préparation par WinBoot Studio ; une ISO ne peut donc pas être créée.'
+    errIsoNoOut = 'Choisissez un emplacement valide pour enregistrer le fichier ISO.'
+    errIsoSameDisk = 'L''ISO ne peut pas être enregistrée sur le lecteur à partir duquel elle est créée.'
+    errIsoSpace = 'Espace libre insuffisant dans {0} : {1:N1} Go nécessaires, {2:N1} Go libres.'
+    errIsoNoBoot = 'Aucune image de démarrage CD n''a été trouvée sur le lecteur (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). Une ISO amorçable ne peut pas être créée.'
+    stIsoRead = 'Lecture du lecteur...'
+    stIsoBuild = 'Préparation du système de fichiers de l''ISO...'
+    stIsoWrite = 'Écriture de {0}...'
+    dtIsoWrite = '{0} / {1}  -  temps restant {2}'
+    stIsoDone = 'Terminé. Le fichier ISO est prêt.'
+    logIsoStart = 'ISO : {0}  ->  {1}'
+    logIsoOpen = 'Partition {0} ouverte comme {1} en lecture'
+    logIsoFiles = '{0} fichiers, {1:N2} Go ({2} fichiers de la partition principale se trouvaient aussi sur la partition de démarrage ; ceux de la partition de démarrage sont utilisés)'
+    logIsoBoot = 'Image de démarrage {0} : {1}'
+    logIsoNoPrompt = '{0} : l''ISO démarre sans l''invite « Appuyez sur une touche pour démarrer à partir du CD ou du DVD » ({1})'
+    logIsoNoFw = 'Pas d''image de démarrage {0} : l''ISO ne démarrera pas en mode {0}.'
+    logIsoDone = 'ISO écrite : {0} ({1})'
+    logWbsIdFail = 'Le marqueur de lecteur WinBoot Studio n''a pas pu être écrit (USB -> ISO ne fonctionnera pas avec ce lecteur) : {0}'
+    errXpNoBcd = '{0}
+
+Cette ISO ne lance pas de fichier WIM via le Gestionnaire de démarrage Windows (aucune entrée BCD appropriée) ; elle ne peut donc pas être ajoutée au menu de démarrage.'
+    errXpDup = '{0} est déjà dans la liste ou est l''image principale.'
+    errXpMax = 'Au maximum {0} ISO supplémentaires peuvent être ajoutées.'
+    errXpName = 'Chaque ISO a besoin d''un nom de menu.'
+    errXpGone = 'L''ISO supplémentaire est introuvable :
+{0}'
+    errXpBcd = 'L''entrée du menu de démarrage « {0} » n''a pas pu être ajoutée.'
+    stXpPrepare = 'Préparation des ISO supplémentaires...'
+    stXpMenu = 'Ajout des ISO supplémentaires au menu de démarrage...'
+    logXp = 'Menu de démarrage ({2}) : « {0} » -> {1}'
+    logXpSkip = '« {0} » n''a pas été ajouté au menu de démarrage {1} : {2}'
+    logXpNoMenu = 'l''image principale n''a pas un tel menu de démarrage'
+    logXpArch = 'architecture {0}, {1} est nécessaire'
+    logXpKept = '{0} : {1} fichier(s) déjà présents sur le lecteur ont été conservés'
+    logXpAdd = 'ISO supplémentaire : {0} | Architecture : {1} | Démarrage : {2} | Entrées : {3}'
+    logXpPlan = 'ISO supplémentaire : « {0} » | {1} | {2} | {3} | {4}'
+    logXpMade = 'ISO supplémentaire : l''ISO n''a pas de menu de démarrage {0} utilisable ; l''entrée a été créée à partir de celui de {1} ({2})'
+    xpDefault = 'Entrée par défaut (démarre à la fin de l''attente)'
+    xpTimeout = 'Attente du menu de démarrage (secondes)'
+    xpTimeoutZero = '0 seconde : le menu n''est pas affiché et l''entrée par défaut démarre immédiatement.'
+    xpDefMain = 'Image principale'
+    errXpTimeout = 'L''attente du menu de démarrage doit être un nombre de 0 à 999 secondes.'
+    logXpBoot = 'Menu de démarrage ({0}) : par défaut « {1} », attente {2} s'
+    xpMainName = 'Nom de menu de l''image principale'
+    logXpMainName = 'Menu de démarrage ({0}) : l''image principale est affichée comme « {1} »'
+    logXpMainKept = 'Menu de démarrage ({0}) : l''image principale a {1} entrées propres ; leurs noms ont été conservés'
+    logXpToolsFound = 'ISO supplémentaire : {0} outils BIOS trouvés'
+    logXpToolsName = '{0} : {1} outils'
+    logXpToolsMain = '{0} : les outils BIOS vont dans le menu principal (le gestionnaire de démarrage de l''image principale, {1}, peut ne pas afficher de menu d''outils)'
+    logXpTool = 'Menu de démarrage (BIOS) : outil « {0} » -> \{1}'
+    tgEmpty = 'Lecteur UEFI:NTFS vide (sans image)'
+    infoEmpty = 'Aucune image n''est copiée. Copiez ensuite vos fichiers de démarrage et outils sur la partition NTFS.'
+    hintEmpty = 'Partition UEFI:NTFS masquée + partition principale vide. En MBR, \bootmgr démarre aussi en BIOS.'
+    logEmpty = 'Lecteur vide : aucune image n''est copiée'
+    logBiosOk = 'BIOS : code de démarrage MBR, partition active et code de démarrage {0} qui charge \bootmgr en place'
+    logBiosNone = 'Le code de démarrage BIOS n''a pas pu être vérifié ou manque ({0}) ; le lecteur ne démarrera peut-être qu''en UEFI'
+    logBiosGpt = 'GPT : le lecteur démarre uniquement en UEFI (choisissez MBR pour le BIOS)'
+    stDoneEmpty = 'Terminé. Copiez vos fichiers de démarrage et outils sur {0}'
+    helpText = 'MODE D''EMPLOI
+
+1. Branchez votre clé USB. Elle apparaît automatiquement dans « Périphérique cible ».
+   Les disques USB HDD/SSD et les disques VHD/VHDX s''affichent lorsque l''option correspondante est activée.
+
+2. Cliquez sur « Parcourir... » et choisissez :
+   - une ISO d''installation de Windows,
+   - une ISO WinPE / amorçable (Hiren''s, Strelec, outils de récupération, ...),
+   - ou install.wim / install.esd depuis le dossier « sources » d''une installation extraite.
+   - ou activez « Lecteur UEFI:NTFS vide (sans image) » : le lecteur est préparé sans image et
+     vous copiez ensuite vos propres fichiers (par ex. \efi\boot\bootx64.efi, \bootmgr).
+
+3. Mode :
+   - Disque amorçable : crée une clé USB d''installation de Windows ou WinPE.
+   - Windows To Go : un Windows portable qui s''exécute directement depuis le lecteur.
+
+4. Disposition des partitions :
+   - Automatique : la meilleure disposition est choisie pour l''image (recommandé).
+   Les trois dispositions fonctionnent avec Secure Boot.
+   - FAT32 + NTFS : démarre en BIOS et en UEFI.
+     Windows : fichiers de démarrage sur FAT32, fichiers d''installation sur NTFS (install.wim de plus de 4 Go pris en charge).
+     WinPE : l''ISO va sur FAT32, le reste du lecteur devient une partition de données NTFS.
+   - UEFI:NTFS : une petite partition UEFI:NTFS masquée plus toute l''ISO sur NTFS.
+     Nécessaire lorsque l''image contient des fichiers de 4 Go ou plus.
+
+5. Schéma de partition : MBR démarre en BIOS et en UEFI, GPT en UEFI uniquement.
+
+6. Cliquez sur DÉMARRER. Pour les images Windows, vous pouvez supprimer les exigences de Windows 11,
+   créer un compte local, ignorer les questions de confidentialité, désactiver BitLocker ou utiliser
+   votre propre fichier AutoUnattend.xml.
+
+7. ISO supplémentaires (facultatif, mode Disque amorçable) : avec « ISO supplémentaires (WinPE / Windows) »,
+   d''autres ISO WinPE et d''installation de Windows peuvent être placées sur le même lecteur (USB multiboot).
+   - Chacune obtient sa propre entrée dans le menu de démarrage BIOS et UEFI. Si un autre fichier WIM
+     utilise déjà le même chemin, le nouveau est renommé automatiquement.
+   - « Entrées » choisit quels WinPE et outils BIOS (MemTest86+, Grub4Dos, ...) d''une
+     ISO vont dans le menu. Les fichiers WIM des autres ne sont pas copiés.
+   - Le nom de menu de l''image principale, l''entrée par défaut et le délai du menu peuvent être définis.
+   - Chaque ISO d''installation de Windows installe son propre Windows ; les options d''installation de l''étape 6
+     s''y appliquent aussi.
+   - Les ISO supplémentaires sont ajoutées au menu de démarrage principal du lecteur. Les menus propres d''une ISO
+     (p. ex. le menu Strelec ouvert depuis Grub4Dos) ne sont pas modifiés et n''affichent que leurs propres entrées.
+
+8. Confirmez l''avertissement. TOUTES LES DONNÉES DU LECTEUR SÉLECTIONNÉ SERONT EFFACÉES.
+   Les fichiers bloqués par l''antivirus (certains outils WinPE) sont ignorés et listés dans le
+   journal ; le lecteur est tout de même créé, seuls ces outils manquent.
+
+9. USB -> ISO (facultatif) : crée un fichier ISO amorçable (BIOS et UEFI) à partir d''un lecteur
+   préparé avec WinBoot Studio, ISO supplémentaires comprises. Impossible pour les lecteurs
+   Windows To Go ou pour les lecteurs dont les partitions ont été modifiées par la suite.'
+}
 $Lang['it'] = @{
     langName = 'Italiano'
-    subtitle = 'Creazione USB Avviabile per Installazione di Windows, WinPE e Windows To Go'
+    subtitle = 'USB avviabile per installare Windows, WinPE e Windows To Go'
     btnAbout = 'Informazioni'
     cardSource = 'Sorgente e Destinazione'
     cardOptions = 'Opzioni'
@@ -349,8 +1244,8 @@ $Lang['it'] = @{
     layUefi = 'UEFI:NTFS'
     hintAuto = 'Automatico: {0}. '
     hintDualWin = 'Partizione di avvio in FAT32 + installazione in NTFS. Si avvia su sistemi BIOS e UEFI.'
-    hintDualPe = 'L''immagine ISO viene scritta in FAT32; lo spazio libero diventa una partizione dati NTFS..'
-    hintUefi = 'Partizione UEFI:NTFS nascosta + intera ISO su NTFS. Sono supportati file di dimensioni superiori a 4 GB..'
+    hintDualPe = 'L''immagine ISO viene scritta in FAT32; lo spazio libero diventa una partizione dati NTFS.'
+    hintUefi = 'Partizione UEFI:NTFS nascosta + intera ISO su NTFS. Supporta file oltre 4 GB.'
     hintWtg = 'Partizione di sistema in FAT32 + partizione di Windows in NTFS.'
     hintDualBad = 'Questa immagine contiene file di dimensioni pari o superiori a 4 GB: non è possibile utilizzare FAT32 + NTFS..'
     lblScheme = 'Schema partizione'
@@ -435,7 +1330,9 @@ Vuoi continuare?'
     lblParts = 'Partizioni:'
     noParts = 'nessuna'
     noLabel = 'Nessuna etichetta'
-    askCancel = 'Vuoi annullare l''operazione corrente?\in\Il dispositivo potrebbe rimanere inutilizzabile.'
+    askCancel = 'Vuoi annullare l''operazione corrente?
+
+Il dispositivo potrebbe rimanere inutilizzabile.'
     wtgRemovable = 'Il dispositivo selezionato viene riconosciuto come un''unità flash rimovibile. Windows To Go potrebbe risultare lento su di esso e alcune funzionalità potrebbero non funzionare correttamente.
 
 Continuare comunque?'
@@ -456,7 +1353,7 @@ Continuare comunque?'
     btnContinue = 'Elimina e Inizia'
     btnCloseDlg = 'Chiudi'
     edTitle = 'Windows edition'
-    edLabel = 'Seleziona l''edizione di Windows da installare sull''unità Windows To Go.:'
+    edLabel = 'Seleziona l''edizione di Windows per l''unità Windows To Go:'
     logTitle = 'Log'
     btnClear = 'pulisci'
     btnSave = 'Salva'
@@ -480,7 +1377,7 @@ Fare clic con il pulsante destro del mouse sullo script e selezionare "Esegui co
     xpTitle = 'ISO aggiuntive (WinPE / Windows)'
     xpHeader = 'Ogni ISO ottiene una propria voce nel menu di avvio, accanto all''immagine principale'
     xpEmpty = 'Nessuna ISO aggiuntiva. Fai clic su "Aggiungi ISO..." per aggiungerne una.'
-    xpHint = 'I file WIM mantengono il proprio percorso sull''unità (vengono rinominati in sources\wbs_peN.wim solo se il percorso è già in uso). Si possono aggiungere solo ISO avviate dal Windows Boot Manager. Le versioni WinPE più vecchie potrebbero non avviarsi con l''Avvio protetto attivo. Si possono aggiungere anche ISO di installazione di Windows, anche più di una: ognuna installa il proprio Windows.'
+    xpHint = 'I file WIM mantengono il proprio percorso (rinominati in sources\wbs_peN.wim solo se il percorso è già in uso). Si possono aggiungere solo ISO avviate dal Windows Boot Manager. Le versioni WinPE più vecchie potrebbero non avviarsi con l''Avvio protetto attivo. Si possono aggiungere anche più ISO di installazione di Windows.'
     xpAdd = 'Aggiungi ISO...'
     logXpNoneFw = 'Menu di avvio ({0}): nessuna voce aggiuntiva scelta, quindi in modalità {0} l''immagine principale si avvia senza menu'
     xpPickOneFw = 'Nessuna voce {0} scelta. Un PC avviato in modalità {0} non mostrerà queste voci e avvierà direttamente l''immagine principale.'
@@ -556,6 +1453,14 @@ Questa ISO non avvia un file WIM tramite il Windows Boot Manager (nessuna voce B
     logXpToolsName = '{0}: {1} strumenti'
     logXpToolsMain = '{0}: gli strumenti BIOS vanno nel menu principale (il boot manager dell''immagine principale, {1}, potrebbe non mostrare il menu strumenti)'
     logXpTool = 'Menu di avvio (BIOS): strumento "{0}" -> \{1}'
+    tgEmpty = 'Unità UEFI:NTFS vuota (senza immagine)'
+    infoEmpty = 'Nessuna immagine viene copiata. Copia poi i tuoi file di avvio e strumenti nella partizione NTFS.'
+    hintEmpty = 'Partizione UEFI:NTFS nascosta + partizione principale vuota. Con MBR \bootmgr si avvia anche su BIOS.'
+    logEmpty = 'Unità vuota: nessuna immagine viene copiata'
+    logBiosOk = 'BIOS: codice di avvio MBR, partizione attiva e codice di avvio {0} che carica \bootmgr presenti'
+    logBiosNone = 'Impossibile verificare il codice di avvio BIOS oppure manca ({0}); l''unità potrebbe avviarsi solo in UEFI'
+    logBiosGpt = 'GPT: l''unità si avvia solo in UEFI (scegli MBR per il BIOS)'
+    stDoneEmpty = 'Fatto. Copia i tuoi file di avvio e strumenti in {0}'
     helpText = 'COME SI UTILIZZA
 
 1. Collega la tua unità USB. Verrà visualizzata automaticamente in "Dispositivo di destinazione".
@@ -565,6 +1470,8 @@ Questa ISO non avvia un file WIM tramite il Windows Boot Manager (nessuna voce B
    - un''immagine ISO di installazione di Windows,
    - un''immagine ISO avviabile WinPE (Hiren''s, Strelec, recovery tools, ...),
    - oppure il file install.wim / install.esd dalla cartella "sources" di un programma di installazione estratto.
+   - oppure attiva "Unità UEFI:NTFS vuota (senza immagine)": l''unità viene preparata senza immagine
+     e copi poi i tuoi file (ad es. \efi\boot\bootx64.efi, \bootmgr).
 
 3. Modalità:
    - Disco di avvio: Disco di installazione di Windows o immagine ISO di WinPE scritta sull''unità.
@@ -609,7 +1516,7 @@ Questa ISO non avvia un file WIM tramite il Windows Boot Manager (nessuna voce B
 }
 $Lang['ko'] = @{
     langName = 'Korean'
-    subtitle = 'Windows 설치, WinPE 및 Windows To Go용 부팅 가능한 USB 제작 도구'
+    subtitle = 'Windows 설치, WinPE 및 Windows To Go용 부팅 가능 USB 제작 도구'
     btnAbout = '정보'
     cardSource = '원본 및 대상'
     cardOptions = '옵션'
@@ -686,9 +1593,9 @@ $Lang['ko'] = @{
     stCancelled = '작업이 취소되었습니다.'
     stFailed = '작업에 실패했습니다.'
     logCopy = '복사 중: {0}'
-    logCopyBlocked = '건너뜀, 바이러스 백신이 읽기를 허용하지 않습니다: {0}'
-    logCopyBlockedSum = '바이러스 백신이 차단한 파일 {0}개를 제외했습니다. 드라이브는 그대로 만들어지며, 해당 파일의 도구만 빠집니다.'
-    stDoneBlocked = '완료되었지만 바이러스 백신이 차단한 파일 {0}개가 제외되었습니다(로그 참조).'
+    logCopyBlocked = '건너뜀, 바이러스 백신에 의해 차단됨: {0}'
+    logCopyBlockedSum = '바이러스 백신에 의해 차단된 {0}개의 파일을 건너뜀. 드라이브 준비 완료; 해당 파일에 포함된 도구만 누락되었습니다.'
+    stDoneBlocked = '완료되었으나, 바이러스 백신에 의해 차단된 {0}개의 파일이 제외되었습니다 (로그 참조).'
     logWritten = '{0} 기록됨.'
     errTitle = '오류'
     warnTitle = '경고'
@@ -760,87 +1667,95 @@ $Lang['ko'] = @{
     logDone = '{0}에서 작업이 완료되었습니다.'
     logNone = '없음'
     btnExtras = '추가 ISO (WinPE / Windows) ({0})'
-    btnExtrasWtg = '추가 ISO: 부팅 디스크 전용'
-    ttExtras = '드라이브에 다른 WinPE 또는 Windows 설치 ISO를 추가합니다. 각 ISO는 BIOS 및 UEFI 부팅 메뉴에 별도 항목으로 표시됩니다.'
+    btnExtrasWtg = '추가 ISO: 부팅 가능한 드라이브만'
+    ttExtras = '드라이브에 WinPE 또는 Windows 설치용 ISO를 더 추가합니다. 각 ISO는 BIOS 및 UEFI 부팅 메뉴에 별도의 항목으로 표시됩니다.'
     xpTitle = '추가 ISO (WinPE / Windows)'
-    xpHeader = '각 ISO는 부팅 메뉴에서 기본 이미지 옆에 별도 항목으로 표시됩니다'
-    xpEmpty = '추가된 ISO가 없습니다. "ISO 추가..."를 클릭하여 추가하세요.'
-    xpHint = 'WIM 파일은 드라이브에서 원래 경로를 유지합니다 (경로가 이미 사용 중일 때만 sources\wbs_peN.wim으로 이름이 바뀝니다). Windows 부팅 관리자로 부팅되는 ISO만 추가할 수 있습니다. 오래된 WinPE 버전은 보안 부팅이 켜져 있으면 시작되지 않을 수 있습니다. Windows 설치 ISO도 여러 개 추가할 수 있으며, 각각 자체 Windows를 설치합니다.'
+    xpHeader = '각 ISO는 부팅 메뉴에 별도의 항목으로 추가됩니다.'
+    xpEmpty = '아직 추가된 ISO가 없습니다. "ISO 추가..."를 클릭하여 추가하세요.'
+    xpHint = 'WIM 파일은 ISO 내에 해당 경로와 함께 복사됩니다. 다른 파일이 이미 해당 경로를 사용하고 있는 경우, 파일 이름이 sources\wbs_peN.wim으로 변경됩니다. Windows 부팅 관리자로 부팅되는 ISO만 추가할 수 있습니다. 보안 부팅이 켜져 있는 경우, 구버전 WinPE는 시작되지 않을 수 있습니다. Windows 설치 ISO도 여러 개 추가할 수 있습니다.'
     xpAdd = 'ISO 추가...'
-    logXpNoneFw = '부팅 메뉴 ({0}): 선택된 추가 항목이 없어 {0} 모드에서는 메뉴 없이 기본 이미지가 시작됩니다'
-    xpPickOneFw = '{0} 항목이 선택되지 않았습니다. {0} 모드로 시작한 PC에는 이 항목이 표시되지 않고 기본 이미지가 바로 시작됩니다.'
+    logXpNoneFw = '부팅 메뉴 ({0}): 추가 항목을 선택하지 않았으며, {0} 모드에서는 메뉴 없이 기본 이미지가 시작됩니다.'
+    xpPickOneFw = '{0} 항목이 선택되지 않았습니다. {0} 모드에서는 메뉴가 표시되지 않고 기본 이미지가 바로 시작됩니다.'
     errXpNone = '{0}: 항목을 하나 이상 선택하세요.'
-    errXpWinSetup = '{0}: 이 Windows 설치 ISO의 boot.wim을 준비할 수 없어 설치 프로그램에 사용할 설치 이미지를 지정할 수 없습니다(드라이브에 다른 Windows 설치가 있음). 원인은 로그에 표시됩니다.'
+    errXpWinSetup = '{0}: 이 Windows 설치 ISO의 boot.wim을 준비할 수 없습니다. 드라이브에 다른 Windows 설치 파일이 있으므로 이 ISO를 추가할 수 없습니다. 자세한 내용은 로그를 참조하세요.'
     logXpWinInst = '{0}: 설치 이미지 -> {1}'
-    logBootWimSetup = 'boot.wim (인덱스 {0}): 설치 프로그램이 자체 설치 이미지({1})로 시작됩니다.'
-    logXpWin = '{0}: Windows 설치 ISO입니다. 설치 옵션(Windows 11 요구 사항 우회, 무인 설치)이 적용됩니다.'
+    logBootWimSetup = 'boot.wim (인덱스 {0}): 설치 프로그램은 {1}을 사용합니다.'
+    logXpWin = '{0}: Windows 설치용 ISO. 설치 옵션 (Windows 11 요구 사항 우회, 무인 설치)이 이에 적용됩니다.'
     xpPickTools = 'BIOS 도구'
     xpPickEntries = 'WinPE 항목'
-    xpPickSub = '부팅 메뉴에 추가할 항목을 선택하세요. 꺼진 항목의 WIM 파일은 복사되지 않습니다.'
+    xpPickSub = '부팅 메뉴에 추가할 항목을 선택하세요. 비활성화된 항목의 WIM 파일은 복사되지 않습니다.'
     xpPickTitle = '{0}: 부팅 메뉴 항목'
     xpPick = '항목 {0}/{1}'
     btnIso = 'USB → ISO'
     isoTitle = 'USB 드라이브에서 ISO 만들기'
-    isoSub = 'WinBoot Studio로 준비한 드라이브 전용입니다. ISO는 BIOS와 UEFI에서 부팅됩니다.'
+    isoSub = 'WinBoot Studio로 준비된 드라이브용입니다. ISO는 BIOS 및 UEFI에서 부팅됩니다.'
     isoDevice = 'USB 드라이브'
-    isoOut = 'ISO 저장 위치'
+    isoOut = 'ISO를 다음 위치에 저장'
     btnIsoCreate = 'ISO 만들기'
-    isoInfo = 'WinBoot Studio {0}(으)로 준비됨: {1}'
+    isoInfo = '{1}에서 WinBoot Studio {0}으로 준비됨'
     isoModeSetup = 'Windows 설치'
     isoModeWinpe = 'WinPE'
-    isoOverwrite = '{0}이(가) 이미 있습니다. 바꾸시겠습니까?'
-    errIsoNotWbs = '이 드라이브는 WinBoot Studio로 준비되지 않았습니다(또는 준비가 끝나지 않았습니다). ISO는 WinBoot Studio 2.0 이상으로 준비한 드라이브에서만 만들 수 있습니다.'
-    errIsoWtg = 'Windows To Go 드라이브입니다. 이 드라이브로는 ISO를 만들 수 없습니다.'
-    errIsoChanged = 'WinBoot Studio로 준비한 뒤 이 드라이브의 파티션이 변경되었습니다. 이 드라이브로는 ISO를 만들 수 없습니다.'
-    errIsoNoOut = 'ISO 파일을 저장할 올바른 위치를 선택하세요.'
-    errIsoSameDisk = 'ISO를 원본 드라이브에 저장할 수 없습니다.'
-    errIsoSpace = '{0}의 여유 공간이 부족합니다: {1:N1} GB 필요, {2:N1} GB 사용 가능.'
-    errIsoNoBoot = '드라이브에서 CD 부팅 이미지를 찾을 수 없습니다(WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). ISO가 부팅되지 않습니다.'
-    stIsoRead = '드라이브를 읽는 중...'
-    stIsoBuild = 'ISO 파일 시스템을 준비하는 중...'
+    isoOverwrite = '{0}이(가) 이미 존재합니다. 덮어쓰시겠습니까?'
+    errIsoNotWbs = '이 드라이브는 WinBoot Studio로 준비되지 않았습니다 (또는 준비가 완료되지 않았습니다). ISO는 WinBoot Studio 2.0 이상으로 준비된 드라이브에서만 생성할 수 있습니다.'
+    errIsoWtg = 'Windows To Go 드라이브에서는 ISO 파일을 만들 수 없습니다.'
+    errIsoChanged = 'WinBoot Studio로 드라이브를 준비한 후 파티션이 변경되었으므로 ISO 파일을 만들 수 없습니다.'
+    errIsoNoOut = 'ISO 파일을 저장할 유효한 위치를 선택하세요.'
+    errIsoSameDisk = 'ISO 파일을 생성한 드라이브 자체에는 저장할 수 없습니다.'
+    errIsoSpace = '{0}에 여유 공간이 부족합니다: {1:N1} GB가 필요하고, {2:N1} GB가 남았습니다.'
+    errIsoNoBoot = '드라이브에서 CD 부팅 이미지를 찾을 수 없습니다 (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). 부팅 가능한 ISO를 만들 수 없습니다.'
+    stIsoRead = '드라이브 읽는 중...'
+    stIsoBuild = 'ISO 파일 시스템 준비 중...'
     stIsoWrite = '{0} 쓰는 중...'
     dtIsoWrite = '{0} / {1}  -  남은 시간 {2}'
     stIsoDone = '완료되었습니다. ISO 파일이 준비되었습니다.'
     logIsoStart = 'ISO: {0}  ->  {1}'
-    logIsoOpen = '파티션 {0}을(를) 읽기 위해 {1}(으)로 열었습니다'
-    logIsoFiles = '파일 {0}개, {1:N2} GB (주 파티션의 파일 {2}개가 부팅 파티션에도 있어 부팅 파티션의 파일을 사용함)'
+    logIsoOpen = '{0} 파티션이 {1} 모드로 읽기 전용으로 열림'
+    logIsoFiles = '{0}개 파일, {1:N2} GB (기본 파티션의 {2}개 파일은 부팅 파티션에도 포함되어 있었으며, 부팅 파티션에 있는 파일이 사용됨)'
     logIsoBoot = '{0} 부팅 이미지: {1}'
-    logIsoNoPrompt = '{0}: ISO가 "Press any key to boot from CD or DVD" 메시지 없이 부팅됩니다 ({1})'
-    logIsoNoFw = '{0} 부팅 이미지가 없습니다: ISO가 {0} 모드에서 부팅되지 않습니다.'
+    logIsoNoPrompt = '{0}: ISO가 "Press any key to boot from CD or DVD"라는 메시지 없이 시작됩니다 ({1})'
+    logIsoNoFw = '{0} 부팅 이미지가 없습니다: ISO는 {0} 모드에서 시작되지 않습니다.'
     logIsoDone = 'ISO 작성 완료: {0} ({1})'
-    logWbsIdFail = 'WinBoot Studio 드라이브 표시를 쓸 수 없습니다(이 드라이브로는 USB -> ISO를 사용할 수 없음): {0}'
+    logWbsIdFail = 'WinBoot Studio 드라이브 마커를 기록할 수 없습니다 (이 드라이브에서는 USB → ISO 기능이 작동하지 않습니다): {0}'
     errXpNoBcd = '{0}
 
-이 ISO는 Windows 부팅 관리자로 WIM 파일을 시작하지 않으므로(적합한 BCD 항목 없음) 부팅 메뉴에 추가할 수 없습니다.'
-    errXpDup = '{0}은(는) 이미 목록에 있거나 기본 이미지입니다.'
-    errXpMax = '추가 ISO는 최대 {0}개까지 추가할 수 있습니다.'
-    errXpName = '모든 ISO에 메뉴 이름이 필요합니다.'
-    errXpGone = '추가 ISO를 찾을 수 없습니다:
+이 ISO는 Windows 부팅 관리자를 통해 WIM 파일을 시작하지 않으므로 (적합한 BCD 항목 없음), 부팅 메뉴에 추가할 수 없습니다.'
+    errXpDup = '{0}이 이미 목록에 있거나 기본 이미지입니다.'
+    errXpMax = '추가할 수 있는 ISO는 최대 {0}개입니다.'
+    errXpName = '모든 ISO에는 메뉴 이름이 필요합니다.'
+    errXpGone = '추가할 ISO를 찾을 수 없습니다:
 {0}'
     errXpBcd = '부팅 메뉴 항목 "{0}"을(를) 추가할 수 없습니다.'
-    stXpPrepare = '추가 ISO 준비 중...'
-    stXpMenu = '추가 ISO를 부팅 메뉴에 추가하는 중...'
+    stXpPrepare = '추가 ISO 파일 준비 중...'
+    stXpMenu = '부팅 메뉴에 추가 ISO 파일 추가 중...'
     logXp = '부팅 메뉴 ({2}): "{0}" -> {1}'
-    logXpSkip = '"{0}"이(가) {1} 부팅 메뉴에 추가되지 않음: {2}'
+    logXpSkip = '"{0}"이 {1} 부팅 메뉴에 추가되지 않았습니다: {2}'
     logXpNoMenu = '기본 이미지에 해당 부팅 메뉴가 없습니다'
-    logXpArch = '아키텍처 {0}, {1} 필요'
-    logXpKept = '{0}: 드라이브에 이미 있는 파일 {1}개를 유지했습니다'
+    logXpArch = '아키텍처 {0}, {1}이 필요합니다'
+    logXpKept = '{0}: 드라이브에 이미 있던 {1}개의 파일이 유지되었습니다'
     logXpAdd = '추가 ISO: {0} | 아키텍처: {1} | 부팅: {2} | 항목: {3}'
     logXpPlan = '추가 ISO: "{0}" | {1} | {2} | {3} | {4}'
-    logXpMade = '추가 ISO: ISO에 사용 가능한 {0} 부팅 메뉴가 없어 {1} 항목에서 만들었습니다 ({2})'
-    xpDefault = '기본 항목 (대기 시간이 지나면 부팅)'
+    logXpMade = '추가 ISO: ISO에는 사용 가능한 {0} 부팅 메뉴가 없으며, {1} 메뉴에서 항목이 생성되었습니다 ({2})'
+    xpDefault = '기본 항목 (대기 시간이 끝나면 부팅됨)'
     xpTimeout = '부팅 메뉴 대기 시간 (초)'
-    xpTimeoutZero = '0초: 메뉴가 표시되지 않고 기본 항목이 바로 부팅됩니다.'
+    xpTimeoutZero = '0초: 메뉴가 표시되지 않고 기본 항목이 즉시 부팅됩니다.'
     xpDefMain = '기본 이미지'
-    errXpTimeout = '부팅 메뉴 대기 시간은 0에서 999초 사이의 숫자여야 합니다.'
-    logXpBoot = '부팅 메뉴 ({0}): 기본 "{1}", 대기 {2}초'
+    errXpTimeout = '부팅 메뉴 대기 시간은 0~999초 사이의 숫자여야 합니다.'
+    logXpBoot = '부팅 메뉴 ({0}): 기본값 "{1}", 대기 시간 {2} 초'
     xpMainName = '기본 이미지의 메뉴 이름'
-    logXpMainName = '부팅 메뉴 ({0}): 기본 이미지가 "{1}"(으)로 표시됩니다'
-    logXpMainKept = '부팅 메뉴 ({0}): 기본 이미지에 자체 항목이 {1}개 있어 이름을 변경하지 않았습니다'
-    logXpToolsFound = '추가 ISO: BIOS 도구 {0}개를 찾았습니다'
-    logXpToolsName = '{0}: 도구 {1}개'
-    logXpToolsMain = '{0}: BIOS 도구는 기본 메뉴에 추가됩니다 (기본 이미지의 부팅 관리자 {1}이(가) 도구 메뉴를 표시하지 않을 수 있음)'
+    logXpMainName = '부팅 메뉴 ({0}): 기본 이미지가 "{1}"로 표시됨'
+    logXpMainKept = '부팅 메뉴 ({0}): 기본 이미지에 {1}개의 자체 항목이 있으며, 해당 항목의 이름이 유지되었습니다'
+    logXpToolsFound = '추가 ISO: {0}개의 BIOS 도구 발견'
+    logXpToolsName = '{0}: {1}개의 도구'
+    logXpToolsMain = '{0}: BIOS 도구는 기본 메뉴로 이동합니다 (기본 이미지의 부팅 관리자 {1}은 도구 메뉴를 표시하지 않을 수 있음)'
     logXpTool = '부팅 메뉴 (BIOS): 도구 "{0}" -> \{1}'
+    tgEmpty = '빈 UEFI:NTFS 드라이브 (이미지 없음)'
+    infoEmpty = '이미지를 복사하지 않습니다. 나중에 부팅 파일과 도구를 NTFS 파티션에 직접 복사하세요.'
+    hintEmpty = '숨겨진 UEFI:NTFS 파티션 + 빈 기본 파티션. MBR에서는 BIOS에서도 \bootmgr를 시작합니다.'
+    logEmpty = '빈 드라이브: 이미지를 복사하지 않습니다'
+    logBiosOk = 'BIOS: MBR 부트 코드, 활성 파티션, \bootmgr를 불러오는 {0} 부트 코드가 준비되었습니다'
+    logBiosNone = 'BIOS 부트 코드를 확인할 수 없거나 없습니다 ({0}); 드라이브가 UEFI에서만 부팅될 수 있습니다'
+    logBiosGpt = 'GPT: 드라이브는 UEFI에서만 부팅됩니다 (BIOS는 MBR 선택)'
+    stDoneEmpty = '완료. 부팅 파일과 도구를 {0}에 복사하세요'
     helpText = '사용 방법
 
 1. USB 드라이브를 연결합니다. "대상 장치"에 자동으로 나타납니다.
@@ -850,6 +1765,8 @@ $Lang['ko'] = @{
    - Windows 설정 ISO,
    - WinPE/부팅 가능한 ISO (Hiren''s, Strelec, 복구 도구, ...),
    - 또는 추출된 설정의 "sources" 폴더에서 install.wim / install.esd.
+   - 또는 "빈 UEFI:NTFS 드라이브 (이미지 없음)"을 켜세요: 드라이브가 이미지 없이 준비되고,
+     나중에 직접 파일(예: \efi\boot\bootx64.efi, \bootmgr)을 복사합니다.
 
 3. 모드:
    - 부팅 가능한 디스크: Windows 설치 디스크 또는 드라이브에 기록된 WinPE ISO입니다.
@@ -870,24 +1787,611 @@ $Lang['ko'] = @{
    로컬 계정을 생성하고, 개인정보 관련 질문 단계를 건너뛰거나, BitLocker를 비활성화하거나,
    또는 사용자 지정 ''AutoUnattend.xml'' 파일을 사용할 수 있습니다.
 
-7. 추가 ISO (선택 사항, 부팅 디스크 모드): "추가 ISO (WinPE / Windows)"를 사용하면
-   같은 드라이브에 다른 WinPE 및 Windows 설치 ISO를 넣을 수 있습니다 (멀티부트 USB).
-   - 각 ISO는 BIOS 및 UEFI 부팅 메뉴에 별도 항목으로 표시되며, WIM 파일 경로가 이미
-     사용 중이면 이름이 자동으로 변경됩니다.
-   - "항목"에서 ISO의 어떤 WinPE와 BIOS 도구(MemTest86+, Grub4Dos 등)를 메뉴에 넣을지
-     선택합니다. 선택하지 않은 WIM 파일은 복사되지 않습니다.
+7. 추가 ISO (선택 사항, 부팅 가능 디스크 모드): "추가 ISO (WinPE / Windows)"를 사용하면
+   동일한 드라이브 (멀티부팅 USB)에 더 많은 WinPE 및 Windows 설치 ISO를 넣을 수 있습니다.
+   - 각 ISO는 BIOS 및 UEFI 부팅 메뉴에 별도의 항목으로 표시됩니다. 다른 WIM 파일이
+     이미 동일한 경로를 사용하고 있는 경우, 새 파일의 이름이 자동으로 변경됩니다.
+   - "항목"을 통해 ISO에 포함된 WinPE 및 BIOS 도구 (MemTest86+, Grub4Dos 등) 중
+     메뉴에 표시할 항목을 선택할 수 있습니다. 나머지 WIM 파일은 복사되지 않습니다.
    - 기본 이미지의 메뉴 이름, 기본 항목 및 메뉴 대기 시간을 설정할 수 있습니다.
-   - 각 Windows 설치 ISO는 자체 Windows를 설치하며, 6단계의 설치 옵션도 적용됩니다.
-   - 추가 ISO는 드라이브의 기본 부팅 메뉴에 추가됩니다. ISO 자체 메뉴(예: Grub4Dos에서
-     여는 Strelec 메뉴)는 변경되지 않으며 해당 ISO의 항목만 표시합니다.
+   - 각 Windows 설치 ISO는 자체 Windows를 설치하며, 6단계의 설치 옵션이 이에
+     적용됩니다.
+   - 추가 ISO은 드라이브의 기본 부팅 메뉴에 추가됩니다. ISO 자체의 메뉴 (예: Grub4Dos
+     에서 열리는 Strelec 메뉴)는 변경되지 않으며, 해당 ISO의 항목만 표시됩니다.
 
-8. 경고를 확인하세요. 선택한 드라이브의 모든 데이터가 삭제됩니다.
-   바이러스 백신이 차단한 파일(일부 WinPE 도구)은 건너뛰고 로그에 표시됩니다.
-   드라이브는 그대로 만들어지며, 해당 도구만 빠집니다.
+8. 경고 메시지를 확인하세요. 선택한 드라이브의 모든 데이터가 삭제됩니다.
+   바이러스 백신에 의해 차단된 파일 (일부 WinPE 도구)은 건너뛰어지고 로그에
+   기록됩니다. 드라이브는 여전히 생성되지만, 해당 도구들만 누락됩니다.
 
-9. USB -> ISO (선택 사항): WinBoot Studio로 준비한 드라이브에서 추가 ISO를 포함한
-   부팅 가능한 ISO 파일(BIOS 및 UEFI)을 만듭니다. Windows To Go 드라이브나 나중에
-   파티션이 변경된 드라이브에서는 만들 수 없습니다.'
+9. USB -> ISO (선택 사항): WinBoot Studio로 준비된 드라이브에서 부팅 가능한
+   ISO 파일 (BIOS 및 UEFI)을 생성하며, 추가 ISO 파일도 포함됩니다. Windows To Go
+   드라이브나 이후에 파티션이 변경된 드라이브는 이 작업을 수행할 수 없습니다.'
+}
+$Lang['nl'] = @{
+    langName = 'Nederlands'
+    subtitle = 'Opstartbare USB voor Windows-installatie, WinPE en Windows To Go'
+    btnAbout = 'Info'
+    cardSource = 'Bron en doel'
+    cardOptions = 'Opties'
+    lblImage = 'Opstartimage (ISO of install.wim / install.esd)'
+    imgPlaceholder = 'Selecteer een ISO-image om te beginnen.'
+    btnBrowse = 'Bladeren...'
+    lblDevice = 'Doelapparaat'
+    devNoneItem = 'Geen apparaat gevonden'
+    tgListHDD = 'USB-harde schijven weergeven'
+    tgListVHD = 'Virtuele schijven weergeven (VHD/VHDX)'
+    noteSafe = 'Systeem- en opstartschijven worden nooit weergegeven.'
+    removable = 'Verwisselbaar'
+    fixed = 'Vast'
+    lblMode = 'Modus'
+    modeBoot = 'Opstartbare schijf'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Partitie-indeling  (alle 3 ondersteunen Secure Boot)'
+    layAuto = 'Automatisch'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Automatisch: {0}. '
+    hintDualWin = 'FAT32-opstartpartitie + NTFS-installatiepartitie. Start op BIOS en UEFI.'
+    hintDualPe = 'De ISO gaat naar FAT32; de vrije ruimte wordt een NTFS-datapartitie.'
+    hintUefi = 'Verborgen UEFI:NTFS-partitie + hele ISO op NTFS. Bestanden boven 4 GB kunnen.'
+    hintWtg = 'FAT32-systeempartitie + NTFS-Windows-partitie.'
+    hintDualBad = 'Deze image bevat bestanden van 4 GB of groter: FAT32 + NTFS kan niet worden gebruikt.'
+    lblScheme = 'Partitiestijl'
+    lblFS = 'Bestandssysteem'
+    hintScheme = 'MBR: BIOS + UEFI   |   GPT: alleen UEFI'
+    lblLabel = 'Volumenaam'
+    lblCluster = 'Clustergrootte'
+    clDefault = 'Standaard'
+    bytes = 'bytes'
+    kb = 'KB'
+    tgQuick = 'Snel formatteren'
+    btnLog = 'Logboek'
+    btnStart = 'START'
+    btnClose = 'Sluiten'
+    btnCancel = 'Annuleren'
+    ready = 'Gereed'
+    devFound = '{0} apparaat/apparaten gevonden'
+    devNone = 'Geen apparaat gevonden. Sluit een USB-stick aan of schakel "USB-harde schijven weergeven" in.'
+    disk = 'Schijf'
+    ttRefresh = 'Apparatenlijst vernieuwen'
+    pickTitle = 'Selecteer een ISO-image, of install.wim/install.esd uit een uitgepakte installatiemap'
+    fltAll = 'Images'
+    fltIso = 'ISO-images'
+    fltWim = 'Windows-installatie-image'
+    fltXml = 'XML-bestanden'
+    infoWindows = 'Windows-installatie  |  {0}  |  {1} editie(s)  |  {2}'
+    infoPe = 'WinPE-ISO  |  {0}  |  grootste bestand {1}'
+    infoWim = 'Alleen installatie-image (Windows To Go)  |  {0}  |  {1} editie(s)'
+    stScan = 'Image analyseren...'
+    scanOk = 'Image gereed: {0}'
+    logImage = 'Image: {0} | Type: {1} | Label: {2} | Edities: {3} | Architectuur: {4} | Build: {5}'
+    stPrepare = 'Voorbereiden...'
+    stPartition = 'Apparaat partitioneren ({0})...'
+    stFormatBoot = 'FAT32-partitie formatteren...'
+    stFormatMain = '{0}-partitie formatteren...'
+    stUefi = 'UEFI:NTFS-partitie schrijven...'
+    stCopy = 'Bestanden kopiëren...'
+    dtCopy = '{0}  -  nog {1}'
+    stApply = 'Windows-image toepassen (index {0})...'
+    stBcd = 'Opstartmenu configureren...'
+    stBcdboot = 'Opstartbestanden installeren...'
+    stUnattend = 'Unattend-bestanden schrijven...'
+    stBootWim = 'Windows 11-vereisten uit boot.wim verwijderen...'
+    logBootWim = 'boot.wim (index {0}): controles van de Windows 11-vereisten uitgeschakeld in het register.'
+    logBootWimFail = 'boot.wim kon niet worden gewijzigd ({0}). De AutoUnattend.xml-methode wordt nog steeds gebruikt.'
+    logBootWimSpace = 'Onvoldoende vrije ruimte op {0} om boot.wim te wijzigen. De AutoUnattend.xml-methode wordt nog steeds gebruikt.'
+    stFinal = 'Afronden, een ogenblik geduld...'
+    stDone = 'Klaar. De schijf is gereed.'
+    stCancelling = 'Annuleren, een ogenblik geduld...'
+    stCancelled = 'Bewerking geannuleerd.'
+    stFailed = 'Bewerking mislukt.'
+    logCopy = 'Kopiëren: {0}'
+    logCopyBlocked = 'Overgeslagen, geblokkeerd door de antivirus: {0}'
+    logCopyBlockedSum = '{0} door de antivirus geblokkeerde bestand(en) zijn overgeslagen. De schijf is gereed; alleen de tools in die bestanden ontbreken.'
+    stDoneBlocked = 'Klaar, maar {0} door de antivirus geblokkeerde bestand(en) zijn weggelaten (zie het logboek).'
+    logWritten = '{0} geschreven.'
+    errTitle = 'Fout'
+    warnTitle = 'Waarschuwing'
+    errNotBootable = 'Deze image is niet opstartbaar (geen bootmgr of EFI\Boot-loader) en bevat geen install.wim/esd.'
+    errSwm = 'Gesplitste images (install.swm) worden niet ondersteund.'
+    errFat32Big = 'Deze image kan niet worden geschreven met de indeling FAT32 + NTFS (een bestand is 4 GB of groter, of de gegevens zijn te groot voor FAT32). Gebruik UEFI:NTFS of Automatisch.'
+    errTooSmall = 'Het doelapparaat is te klein. Vereist: {0:N1} GB, beschikbaar: {1:N1} GB.'
+    errDiskpart = 'Diskpart is mislukt (afsluitcode {0}).'
+    errDism = 'DISM is mislukt (afsluitcode {0}).'
+    errBcdboot = 'BCDBoot is mislukt (afsluitcode {0}).'
+    errMount = 'De ISO-image kon niet worden gekoppeld.'
+    errNoLetter = 'Er kon geen stationsletter aan de nieuwe partitie worden toegewezen.'
+    errSameDisk = 'De geselecteerde image staat op het doelapparaat. Kies een ander apparaat of verplaats de image.'
+    errNoDevice = 'Selecteer een doelapparaat.'
+    errNoImage = 'Selecteer eerst een image.'
+    errWtgNeedsWin = 'Windows To Go vereist een Windows-image met install.wim of install.esd.'
+    errNeedsBoot = 'Deze image bevat alleen install.wim/esd. Hiermee is alleen Windows To Go mogelijk.'
+    errUefiImg = 'De ingebedde UEFI:NTFS-image is beschadigd (SHA-256 komt niet overeen).'
+    errUefiPart = 'De UEFI:NTFS-partitie kon niet worden gemaakt of gecontroleerd.'
+    errUser = 'Ongeldige gebruikersnaam. Gebruik maximaal 20 tekens en geen van deze: " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Selecteer een geldig AutoUnattend.xml-bestand.'
+    warnErase = 'DE HELE ONDERSTAANDE SCHIJF WORDT GEWIST, INCLUSIEF ALLE PARTITIES:
+
+{0}
+
+Wilt u doorgaan?'
+    lblParts = 'Partities:'
+    noParts = 'geen'
+    noLabel = 'Geen label'
+    askCancel = 'Wilt u de huidige bewerking annuleren?
+
+Het apparaat kan in een onbruikbare staat achterblijven.'
+    wtgRemovable = 'Het geselecteerde apparaat meldt zich als verwisselbare flashdrive. Windows To Go kan hierop traag zijn en sommige functies werken mogelijk niet goed.
+
+Toch doorgaan?'
+    uxTitle = 'Windows-gebruikerservaring'
+    uxHeader = 'De Windows-installatie aanpassen'
+    uxReq = 'Vereiste van 4 GB+ RAM, Secure Boot en TPM 2.0 verwijderen (+ auto.cmd voor upgrades)'
+    uxMSA = 'Vereiste van een online Microsoft-account verwijderen'
+    uxLocal = 'Een lokaal account maken met deze gebruikersnaam:'
+    uxRegional = 'Regionale instellingen van deze computer gebruiken (toetsenbord, landinstelling, tijdzone)'
+    uxPrivacy = 'Gegevensverzameling uitschakelen (privacyvragen overslaan)'
+    uxBitLocker = 'Automatische BitLocker-apparaatversleuteling uitschakelen'
+    uxSan = 'Voorkomen dat Windows To Go toegang heeft tot interne schijven'
+    uxCustom = 'Mijn eigen AutoUnattend.xml-bestand gebruiken:'
+    btnOK = 'OK'
+    btnCancelDlg = 'Annuleren'
+    btnYes = 'Ja'
+    btnNo = 'Nee'
+    btnContinue = 'Wissen en starten'
+    btnCloseDlg = 'Sluiten'
+    edTitle = 'Windows-editie'
+    edLabel = 'Kies de Windows-editie voor de Windows To Go-schijf:'
+    logTitle = 'Logboek'
+    btnClear = 'Wissen'
+    btnSave = 'Opslaan'
+    aboutTitle = 'Info'
+    aboutBy = 'Deze toepassing is geprogrammeerd door Abdullah ERTÜRK.'
+    credits = 'Gebaseerd op het werk van: @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd: AveYo. UEFI:NTFS: Pete Batard (GPLv2+).'
+    uacFail = 'UAC-verhoging voor beheerdersrechten is mislukt!
+
+Klik met de rechtermuisknop op het script en kies ''Als administrator uitvoeren''.'
+    uiFail = 'De gebruikersinterface kon niet worden gecompileerd:'
+    logStart = '{0} v{1} gestart - Windows {2}'
+    logDev = 'Doelapparaat: {0}'
+    logMode = 'Modus: {0} | Indeling: {1} | Stijl: {2} | Bestandssysteem: {3} | Cluster: {4} | Label: {5} | Snel: {6}'
+    logEdition = 'Editie: {0} (index {1})'
+    logUx = 'Installatieopties: {0}'
+    logDone = 'Bewerking voltooid in {0}.'
+    logNone = 'geen'
+    btnExtras = 'Extra ISO''s (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'Extra ISO''s: alleen opstartbare schijf'
+    ttExtras = 'Voeg meer WinPE- of Windows-installatie-ISO''s aan de schijf toe. Elke ISO krijgt een eigen item in het BIOS- en UEFI-opstartmenu.'
+    xpTitle = 'Extra ISO''s (WinPE / Windows)'
+    xpHeader = 'Elke ISO wordt als apart item aan het opstartmenu toegevoegd'
+    xpEmpty = 'Nog geen extra ISO. Klik op "ISO toevoegen..." om er een toe te voegen.'
+    xpHint = 'WIM-bestanden worden met hun pad in de ISO gekopieerd; als een ander bestand dat pad al gebruikt, worden ze hernoemd naar sources\wbs_peN.wim. Alleen ISO''s die met Windows Boot Manager opstarten kunnen worden toegevoegd. Oudere WinPE-versies starten mogelijk niet op als Secure Boot aan staat. Er kan ook meer dan één Windows-installatie-ISO worden toegevoegd.'
+    xpAdd = 'ISO toevoegen...'
+    logXpNoneFw = 'Opstartmenu ({0}): geen extra item gekozen; in {0}-modus start de hoofdimage zonder menu'
+    xpPickOneFw = 'Er is geen {0}-item gekozen. In {0}-modus wordt geen menu getoond en start de hoofdimage direct.'
+    errXpNone = '{0}: kies ten minste één item.'
+    errXpWinSetup = '{0}: de boot.wim van deze Windows-installatie-ISO kon niet worden voorbereid. Omdat er al een andere Windows-installatie op de schijf staat, kan deze ISO niet worden toegevoegd. Zie het logboek voor details.'
+    logXpWinInst = '{0}: installatie-image -> {1}'
+    logBootWimSetup = 'boot.wim (index {0}): de installatie gebruikt {1}.'
+    logXpWin = '{0}: Windows-installatie-ISO. De installatieopties (omzeilen van Windows 11-vereisten, onbeheerde installatie) worden erop toegepast.'
+    xpPickTools = 'BIOS-tools'
+    xpPickEntries = 'WinPE-items'
+    xpPickSub = 'Kies wat aan het opstartmenu wordt toegevoegd. WIM-bestanden van uitgeschakelde items worden niet gekopieerd.'
+    xpPickTitle = '{0}: opstartmenu-items'
+    xpPick = 'Items {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'Een ISO maken van een USB-stick'
+    isoSub = 'Voor schijven gemaakt met WinBoot Studio. De ISO start op BIOS en UEFI.'
+    isoDevice = 'USB-stick'
+    isoOut = 'ISO opslaan als'
+    btnIsoCreate = 'ISO maken'
+    isoInfo = 'Voorbereid met WinBoot Studio {0} op {1}'
+    isoModeSetup = 'Windows-installatie'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} bestaat al. Vervangen?'
+    errIsoNotWbs = 'Deze schijf is niet met WinBoot Studio voorbereid (of de voorbereiding is niet voltooid). Een ISO kan alleen worden gemaakt van een schijf die met WinBoot Studio 2.0 of nieuwer is voorbereid.'
+    errIsoWtg = 'Van een Windows To Go-schijf kan geen ISO worden gemaakt.'
+    errIsoChanged = 'De partities van deze schijf zijn gewijzigd nadat WinBoot Studio de schijf had voorbereid, dus er kan geen ISO worden gemaakt.'
+    errIsoNoOut = 'Kies een geldige locatie om het ISO-bestand op te slaan.'
+    errIsoSameDisk = 'De ISO kan niet worden opgeslagen op de schijf waarvan hij wordt gemaakt.'
+    errIsoSpace = 'Onvoldoende vrije ruimte op {0}: {1:N1} GB nodig, {2:N1} GB vrij.'
+    errIsoNoBoot = 'Er is geen cd-opstartimage op de schijf gevonden (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). Een opstartbare ISO kan niet worden gemaakt.'
+    stIsoRead = 'Schijf lezen...'
+    stIsoBuild = 'ISO-bestandssysteem voorbereiden...'
+    stIsoWrite = '{0} schrijven...'
+    dtIsoWrite = '{0} / {1}  -  resterende tijd {2}'
+    stIsoDone = 'Klaar. Het ISO-bestand is gereed.'
+    logIsoStart = 'ISO: {0}  ->  {1}'
+    logIsoOpen = 'Partitie {0} geopend als {1} om te lezen'
+    logIsoFiles = '{0} bestanden, {1:N2} GB ({2} bestanden van de hoofdpartitie stonden ook op de opstartpartitie; die van de opstartpartitie worden gebruikt)'
+    logIsoBoot = '{0}-opstartimage: {1}'
+    logIsoNoPrompt = '{0}: de ISO start zonder de melding "Druk op een toets om op te starten vanaf cd of dvd" ({1})'
+    logIsoNoFw = 'Geen {0}-opstartimage: de ISO start niet in {0}-modus.'
+    logIsoDone = 'ISO geschreven: {0} ({1})'
+    logWbsIdFail = 'De WinBoot Studio-schijfmarkering kon niet worden geschreven (USB -> ISO werkt niet met deze schijf): {0}'
+    errXpNoBcd = '{0}
+
+Deze ISO start geen WIM-bestand via Windows Boot Manager (geen geschikt BCD-item), dus hij kan niet aan het opstartmenu worden toegevoegd.'
+    errXpDup = '{0} staat al in de lijst of is de hoofdimage.'
+    errXpMax = 'Er kunnen maximaal {0} extra ISO''s worden toegevoegd.'
+    errXpName = 'Elke ISO heeft een menunaam nodig.'
+    errXpGone = 'De extra ISO kan niet worden gevonden:
+{0}'
+    errXpBcd = 'Het opstartmenu-item "{0}" kon niet worden toegevoegd.'
+    stXpPrepare = 'De extra ISO''s voorbereiden...'
+    stXpMenu = 'De extra ISO''s aan het opstartmenu toevoegen...'
+    logXp = 'Opstartmenu ({2}): "{0}" -> {1}'
+    logXpSkip = '"{0}" is niet aan het {1}-opstartmenu toegevoegd: {2}'
+    logXpNoMenu = 'de hoofdimage heeft zo''n opstartmenu niet'
+    logXpArch = 'architectuur {0}, {1} is nodig'
+    logXpKept = '{0}: {1} bestand(en) die al op de schijf stonden, zijn behouden'
+    logXpAdd = 'Extra ISO: {0} | Architectuur: {1} | Opstart: {2} | Items: {3}'
+    logXpPlan = 'Extra ISO: "{0}" | {1} | {2} | {3} | {4}'
+    logXpMade = 'Extra ISO: de ISO heeft geen bruikbaar {0}-opstartmenu; het item is gemaakt op basis van het {1}-menu ({2})'
+    xpDefault = 'Standaarditem (start wanneer de wachttijd voorbij is)'
+    xpTimeout = 'Wachttijd opstartmenu (seconden)'
+    xpTimeoutZero = '0 seconden: het menu wordt niet getoond en het standaarditem start meteen.'
+    xpDefMain = 'Hoofdimage'
+    errXpTimeout = 'De wachttijd van het opstartmenu moet een getal van 0 tot 999 seconden zijn.'
+    logXpBoot = 'Opstartmenu ({0}): standaard "{1}", wachttijd {2} s'
+    xpMainName = 'Menunaam van de hoofdimage'
+    logXpMainName = 'Opstartmenu ({0}): de hoofdimage wordt getoond als "{1}"'
+    logXpMainKept = 'Opstartmenu ({0}): de hoofdimage heeft {1} eigen items; hun namen zijn behouden'
+    logXpToolsFound = 'Extra ISO: {0} BIOS-tools gevonden'
+    logXpToolsName = '{0}: {1} tools'
+    logXpToolsMain = '{0}: de BIOS-tools komen in het hoofdmenu (de opstartbeheerder van de hoofdimage, {1}, toont mogelijk geen toolsmenu)'
+    logXpTool = 'Opstartmenu (BIOS): tool "{0}" -> \{1}'
+    tgEmpty = 'Lege UEFI:NTFS-schijf (zonder image)'
+    infoEmpty = 'Er wordt geen image gekopieerd. Kopieer later uw opstartbestanden en tools naar de NTFS-partitie.'
+    hintEmpty = 'Verborgen UEFI:NTFS-partitie + lege hoofdpartitie. Met MBR start \bootmgr ook op BIOS.'
+    logEmpty = 'Lege schijf: er wordt geen image gekopieerd'
+    logBiosOk = 'BIOS: MBR-opstartcode, actieve partitie en {0}-opstartcode die \bootmgr laadt zijn aanwezig'
+    logBiosNone = 'BIOS-opstartcode kon niet worden gecontroleerd of ontbreekt ({0}); de schijf start mogelijk alleen op UEFI'
+    logBiosGpt = 'GPT: de schijf start alleen op UEFI (kies MBR voor BIOS)'
+    stDoneEmpty = 'Klaar. Kopieer uw opstartbestanden en tools naar {0}'
+    helpText = 'HANDLEIDING
+
+1. Sluit uw USB-stick aan. Deze verschijnt automatisch bij "Doelapparaat".
+   USB-HDD/SSD-schijven en VHD/VHDX-schijven worden getoond als de bijbehorende schakelaar aan staat.
+
+2. Klik op "Bladeren..." en kies:
+   - een Windows-installatie-ISO,
+   - een WinPE-/opstartbare ISO (Hiren''s, Strelec, herstelprogramma''s, ...),
+   - of install.wim / install.esd uit de map "sources" van een uitgepakte installatie.
+   - of zet "Lege UEFI:NTFS-schijf (zonder image)" aan: de schijf wordt zonder image voorbereid
+     en u kopieert later uw eigen bestanden (bijv. \efi\boot\bootx64.efi, \bootmgr).
+
+3. Modus:
+   - Opstartbare schijf: maakt een Windows-installatie- of WinPE-USB-stick.
+   - Windows To Go: een draagbare Windows die rechtstreeks vanaf de schijf draait.
+
+4. Partitie-indeling:
+   - Automatisch: de beste indeling voor de image wordt gekozen (aanbevolen).
+   Alle drie de indelingen werken met Secure Boot.
+   - FAT32 + NTFS: start op BIOS en UEFI.
+     Windows: opstartbestanden op FAT32, installatiebestanden op NTFS (install.wim groter dan 4 GB wordt ondersteund).
+     WinPE: de ISO gaat naar FAT32, de rest van de schijf wordt een NTFS-gegevenspartitie.
+   - UEFI:NTFS: een kleine verborgen UEFI:NTFS-partitie plus de hele ISO op NTFS.
+     Nodig wanneer de image bestanden van 4 GB of groter bevat.
+
+5. Partitiestijl: MBR start op BIOS en UEFI, GPT alleen op UEFI.
+
+6. Klik op START. Bij Windows-images kunt u de Windows 11-vereisten verwijderen,
+   een lokaal account maken, privacyvragen overslaan, BitLocker uitschakelen of uw
+   eigen AutoUnattend.xml gebruiken.
+
+7. Extra ISO''s (optioneel, modus Opstartbare schijf): met "Extra ISO''s (WinPE / Windows)"
+   kunnen meer WinPE- en Windows-installatie-ISO''s op dezelfde schijf worden gezet (multiboot-USB).
+   - Elke ISO krijgt een eigen item in het BIOS- en UEFI-opstartmenu. Als een ander WIM-bestand
+     al hetzelfde pad gebruikt, wordt het nieuwe automatisch hernoemd.
+   - "Items" bepaalt welke WinPE''s en BIOS-tools (MemTest86+, Grub4Dos, ...) van een
+     ISO in het menu komen. De WIM-bestanden van de overige worden niet gekopieerd.
+   - De menunaam van de hoofdimage, het standaarditem en de wachttijd van het menu kunnen worden ingesteld.
+   - Elke Windows-installatie-ISO installeert zijn eigen Windows; de installatieopties van stap 6
+     gelden daar ook voor.
+   - Extra ISO''s worden aan het hoofdopstartmenu van de schijf toegevoegd. De eigen menu''s van een ISO
+     (bijv. het Strelec-menu dat vanuit Grub4Dos wordt geopend) worden niet gewijzigd en tonen alleen hun eigen items.
+
+8. Bevestig de waarschuwing. ALLE GEGEVENS OP DE GESELECTEERDE SCHIJF WORDEN GEWIST.
+   Bestanden die door de antivirus worden geblokkeerd (sommige WinPE-tools) worden overgeslagen en in het
+   logboek vermeld; de schijf wordt toch gemaakt, alleen die tools ontbreken.
+
+9. USB -> ISO (optioneel): maakt een opstartbaar ISO-bestand (BIOS en UEFI) van een schijf
+   die met WinBoot Studio is voorbereid, inclusief extra ISO''s. Niet mogelijk voor Windows To Go-
+   schijven of voor schijven waarvan de partities daarna zijn gewijzigd.'
+}
+$Lang['ru'] = @{
+    langName = 'Русский'
+    subtitle = 'Загрузочные USB для установки Windows, WinPE и Windows To Go'
+    btnAbout = 'О программе'
+    cardSource = 'Источник и цель'
+    cardOptions = 'Параметры'
+    lblImage = 'Загрузочный образ (ISO или install.wim / install.esd)'
+    imgPlaceholder = 'Выберите ISO-образ, чтобы начать.'
+    btnBrowse = 'Обзор...'
+    lblDevice = 'Целевое устройство'
+    devNoneItem = 'Устройства не найдены'
+    tgListHDD = 'Показывать USB-жёсткие диски'
+    tgListVHD = 'Показывать виртуальные диски (VHD/VHDX)'
+    noteSafe = 'Системные и загрузочные диски не отображаются.'
+    removable = 'Съёмный'
+    fixed = 'Фиксированный'
+    lblMode = 'Режим'
+    modeBoot = 'Загрузочный диск'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Разметка разделов  (все 3 поддерживают Secure Boot)'
+    layAuto = 'Автоматически'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Автоматически: {0}. '
+    hintDualWin = 'FAT32 для загрузки + NTFS для установки. Загружается в BIOS и UEFI.'
+    hintDualPe = 'ISO записывается на FAT32; свободное место — раздел данных NTFS.'
+    hintUefi = 'Скрытый раздел UEFI:NTFS + весь ISO на NTFS. Файлы более 4 ГБ поддерживаются.'
+    hintWtg = 'Системный раздел FAT32 + раздел Windows NTFS.'
+    hintDualBad = 'В этом образе есть файлы размером 4 ГБ и более: FAT32 + NTFS использовать нельзя.'
+    lblScheme = 'Схема разделов'
+    lblFS = 'Файловая система'
+    hintScheme = 'MBR: BIOS + UEFI   |   GPT: только UEFI'
+    lblLabel = 'Метка тома'
+    lblCluster = 'Размер кластера'
+    clDefault = 'По умолчанию'
+    bytes = 'байт'
+    kb = 'КБ'
+    tgQuick = 'Быстрое форматирование'
+    btnLog = 'Журнал'
+    btnStart = 'СТАРТ'
+    btnClose = 'Закрыть'
+    btnCancel = 'Отмена'
+    ready = 'Готово'
+    devFound = 'Найдено устройств: {0}'
+    devNone = 'Устройства не найдены. Подключите USB-накопитель или включите «Показывать USB-жёсткие диски».'
+    disk = 'Диск'
+    ttRefresh = 'Обновить список устройств'
+    pickTitle = 'Выберите ISO-образ или install.wim/install.esd из распакованной папки установки'
+    fltAll = 'Образы'
+    fltIso = 'ISO-образы'
+    fltWim = 'Установочный образ Windows'
+    fltXml = 'XML-файлы'
+    infoWindows = 'Установка Windows  |  {0}  |  редакций: {1}  |  {2}'
+    infoPe = 'ISO WinPE  |  {0}  |  самый большой файл {1}'
+    infoWim = 'Только установочный образ (Windows To Go)  |  {0}  |  редакций: {1}'
+    stScan = 'Анализ образа...'
+    scanOk = 'Образ готов: {0}'
+    logImage = 'Образ: {0} | Тип: {1} | Метка: {2} | Редакции: {3} | Архитектура: {4} | Сборка: {5}'
+    stPrepare = 'Подготовка...'
+    stPartition = 'Разметка устройства ({0})...'
+    stFormatBoot = 'Форматирование раздела FAT32...'
+    stFormatMain = 'Форматирование раздела {0}...'
+    stUefi = 'Запись раздела UEFI:NTFS...'
+    stCopy = 'Копирование файлов...'
+    dtCopy = '{0}  -  осталось {1}'
+    stApply = 'Применение образа Windows (индекс {0})...'
+    stBcd = 'Настройка меню загрузки...'
+    stBcdboot = 'Установка файлов загрузки...'
+    stUnattend = 'Запись файлов автоматической установки...'
+    stBootWim = 'Удаление требований Windows 11 из boot.wim...'
+    logBootWim = 'boot.wim (индекс {0}): проверки требований Windows 11 отключены в его реестре.'
+    logBootWimFail = 'Не удалось изменить boot.wim ({0}). По-прежнему используется метод AutoUnattend.xml.'
+    logBootWimSpace = 'Недостаточно свободного места на {0} для изменения boot.wim. По-прежнему используется метод AutoUnattend.xml.'
+    stFinal = 'Завершение, подождите...'
+    stDone = 'Готово. Накопитель готов.'
+    stCancelling = 'Отмена, подождите...'
+    stCancelled = 'Операция отменена.'
+    stFailed = 'Операция не удалась.'
+    logCopy = 'Копирование: {0}'
+    logCopyBlocked = 'Пропущено, заблокировано антивирусом: {0}'
+    logCopyBlockedSum = 'Пропущено файлов, заблокированных антивирусом: {0}. Накопитель готов; отсутствуют только инструменты из этих файлов.'
+    stDoneBlocked = 'Готово, но файлов, заблокированных антивирусом, пропущено: {0} (см. журнал).'
+    logWritten = '{0} записан.'
+    errTitle = 'Ошибка'
+    warnTitle = 'Предупреждение'
+    errNotBootable = 'Этот образ не является загрузочным (нет bootmgr или загрузчика EFI\Boot) и не содержит install.wim/esd.'
+    errSwm = 'Разделённые образы (install.swm) не поддерживаются.'
+    errFat32Big = 'Этот образ нельзя записать с разметкой FAT32 + NTFS (файл размером 4 ГБ или больше либо данные слишком велики для FAT32). Используйте UEFI:NTFS или «Автоматически».'
+    errTooSmall = 'Целевое устройство слишком мало. Требуется: {0:N1} ГБ, доступно: {1:N1} ГБ.'
+    errDiskpart = 'Ошибка Diskpart (код выхода {0}).'
+    errDism = 'Ошибка DISM (код выхода {0}).'
+    errBcdboot = 'Ошибка BCDBoot (код выхода {0}).'
+    errMount = 'Не удалось смонтировать ISO-образ.'
+    errNoLetter = 'Не удалось назначить букву диска новому разделу.'
+    errSameDisk = 'Выбранный образ находится на целевом устройстве. Выберите другое устройство или переместите образ.'
+    errNoDevice = 'Выберите целевое устройство.'
+    errNoImage = 'Сначала выберите образ.'
+    errWtgNeedsWin = 'Для Windows To Go нужен образ Windows, содержащий install.wim или install.esd.'
+    errNeedsBoot = 'Этот образ содержит только install.wim/esd. С ним возможен только Windows To Go.'
+    errUefiImg = 'Встроенный образ UEFI:NTFS повреждён (несовпадение SHA-256).'
+    errUefiPart = 'Не удалось создать или проверить раздел UEFI:NTFS.'
+    errUser = 'Недопустимое имя пользователя. Используйте не более 20 символов и ни один из следующих: " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Выберите допустимый файл AutoUnattend.xml.'
+    warnErase = 'ВЕСЬ УКАЗАННЫЙ НИЖЕ ДИСК БУДЕТ СТЁРТ, ВКЛЮЧАЯ ВСЕ ЕГО РАЗДЕЛЫ:
+
+{0}
+
+Продолжить?'
+    lblParts = 'Разделы:'
+    noParts = 'нет'
+    noLabel = 'Без метки'
+    askCancel = 'Отменить текущую операцию?
+
+Устройство может остаться в непригодном для использования состоянии.'
+    wtgRemovable = 'Выбранное устройство определяется как съёмный флеш-накопитель. Windows To Go на нём может работать медленно, а некоторые функции могут работать неправильно.
+
+Всё равно продолжить?'
+    uxTitle = 'Пользовательский интерфейс Windows'
+    uxHeader = 'Настройка установки Windows'
+    uxReq = 'Убрать требования 4 ГБ+ ОЗУ, Secure Boot и TPM 2.0 (+ auto.cmd для обновлений)'
+    uxMSA = 'Убрать требование онлайн-учётной записи Майкрософт'
+    uxLocal = 'Создать локальную учётную запись с этим именем пользователя:'
+    uxRegional = 'Использовать региональные параметры этого компьютера (клавиатура, язык, часовой пояс)'
+    uxPrivacy = 'Отключить сбор данных (пропустить вопросы о конфиденциальности)'
+    uxBitLocker = 'Отключить автоматическое шифрование устройства BitLocker'
+    uxSan = 'Запретить Windows To Go доступ к внутренним дискам'
+    uxCustom = 'Использовать мой файл AutoUnattend.xml:'
+    btnOK = 'OK'
+    btnCancelDlg = 'Отмена'
+    btnYes = 'Да'
+    btnNo = 'Нет'
+    btnContinue = 'Стереть и начать'
+    btnCloseDlg = 'Закрыть'
+    edTitle = 'Редакция Windows'
+    edLabel = 'Выберите редакцию Windows для накопителя Windows To Go:'
+    logTitle = 'Журнал'
+    btnClear = 'Очистить'
+    btnSave = 'Сохранить'
+    aboutTitle = 'О программе'
+    aboutBy = 'Это приложение написал Abdullah ERTÜRK.'
+    credits = 'На основе работ: @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd: AveYo. UEFI:NTFS: Pete Batard (GPLv2+).'
+    uacFail = 'Не удалось повысить права через UAC до администратора!
+
+Щёлкните скрипт правой кнопкой мыши и выберите «Запуск от имени администратора».'
+    uiFail = 'Не удалось скомпилировать пользовательский интерфейс:'
+    logStart = '{0} v{1} запущен - Windows {2}'
+    logDev = 'Целевое устройство: {0}'
+    logMode = 'Режим: {0} | Разметка: {1} | Схема: {2} | Файловая система: {3} | Кластер: {4} | Метка: {5} | Быстро: {6}'
+    logEdition = 'Редакция: {0} (индекс {1})'
+    logUx = 'Параметры установки: {0}'
+    logDone = 'Операция завершена за {0}.'
+    logNone = 'нет'
+    btnExtras = 'Дополнительные ISO (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'Дополнительные ISO: только загрузочный накопитель'
+    ttExtras = 'Добавьте на накопитель другие ISO WinPE или установки Windows. Каждый получит отдельный пункт в меню загрузки BIOS и UEFI.'
+    xpTitle = 'Дополнительные ISO (WinPE / Windows)'
+    xpHeader = 'Каждый ISO добавляется в меню загрузки отдельным пунктом'
+    xpEmpty = 'Дополнительных ISO пока нет. Нажмите «Добавить ISO...», чтобы добавить.'
+    xpHint = 'WIM-файлы копируются вместе с путём внутри ISO; если этот путь уже занят другим файлом, они переименовываются в sources\wbs_peN.wim. Можно добавлять только ISO, загружающиеся через диспетчер загрузки Windows. Старые версии WinPE могут не запускаться при включённом Secure Boot. Можно добавить и несколько ISO установки Windows.'
+    xpAdd = 'Добавить ISO...'
+    logXpNoneFw = 'Меню загрузки ({0}): дополнительный пункт не выбран; в режиме {0} основной образ запускается без меню'
+    xpPickOneFw = 'Не выбран ни один пункт {0}. В режиме {0} меню не показывается, и основной образ запускается сразу.'
+    errXpNone = '{0}: выберите хотя бы один пункт.'
+    errXpWinSetup = '{0}: не удалось подготовить boot.wim этого ISO установки Windows. Так как на накопителе уже есть другая установка Windows, этот ISO добавить нельзя. Подробности см. в журнале.'
+    logXpWinInst = '{0}: установочный образ -> {1}'
+    logBootWimSetup = 'boot.wim (индекс {0}): программа установки будет использовать {1}.'
+    logXpWin = '{0}: ISO установки Windows. К нему применяются параметры установки (обход требований Windows 11, автоматическая установка).'
+    xpPickTools = 'Инструменты BIOS'
+    xpPickEntries = 'Пункты WinPE'
+    xpPickSub = 'Выберите, что добавить в меню загрузки. WIM-файлы отключённых пунктов не копируются.'
+    xpPickTitle = '{0}: пункты меню загрузки'
+    xpPick = 'Пункты {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'Создать ISO из USB-накопителя'
+    isoSub = 'Для накопителей из WinBoot Studio. ISO загружается в BIOS и UEFI.'
+    isoDevice = 'USB-накопитель'
+    isoOut = 'Сохранить ISO как'
+    btnIsoCreate = 'Создать ISO'
+    isoInfo = 'Подготовлено в WinBoot Studio {0} на {1}'
+    isoModeSetup = 'Установка Windows'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} уже существует. Заменить?'
+    errIsoNotWbs = 'Этот накопитель не был подготовлен в WinBoot Studio (или подготовка не завершилась). ISO можно создать только из накопителя, подготовленного в WinBoot Studio 2.0 или новее.'
+    errIsoWtg = 'Нельзя создать ISO из накопителя Windows To Go.'
+    errIsoChanged = 'Разделы этого накопителя были изменены после подготовки в WinBoot Studio, поэтому создать ISO нельзя.'
+    errIsoNoOut = 'Выберите допустимое место для сохранения файла ISO.'
+    errIsoSameDisk = 'ISO нельзя сохранить на накопитель, из которого он создаётся.'
+    errIsoSpace = 'Недостаточно свободного места в {0}: нужно {1:N1} ГБ, свободно {2:N1} ГБ.'
+    errIsoNoBoot = 'На накопителе не найден загрузочный образ CD (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). Загрузочный ISO создать нельзя.'
+    stIsoRead = 'Чтение накопителя...'
+    stIsoBuild = 'Подготовка файловой системы ISO...'
+    stIsoWrite = 'Запись {0}...'
+    dtIsoWrite = '{0} / {1}  -  осталось времени {2}'
+    stIsoDone = 'Готово. Файл ISO готов.'
+    logIsoStart = 'ISO: {0}  ->  {1}'
+    logIsoOpen = 'Раздел {0} открыт как {1} для чтения'
+    logIsoFiles = 'Файлов: {0}, {1:N2} ГБ (файлов основного раздела, которые также были на загрузочном разделе: {2}; используются файлы загрузочного раздела)'
+    logIsoBoot = 'Загрузочный образ {0}: {1}'
+    logIsoNoPrompt = '{0}: ISO запускается без запроса «Press any key to boot from CD or DVD» ({1})'
+    logIsoNoFw = 'Нет загрузочного образа {0}: ISO не запустится в режиме {0}.'
+    logIsoDone = 'ISO записан: {0} ({1})'
+    logWbsIdFail = 'Не удалось записать маркер накопителя WinBoot Studio (USB -> ISO не будет работать с этим накопителем): {0}'
+    errXpNoBcd = '{0}
+
+Этот ISO не запускает WIM-файл через диспетчер загрузки Windows (нет подходящей записи BCD), поэтому его нельзя добавить в меню загрузки.'
+    errXpDup = '{0} уже есть в списке или является основным образом.'
+    errXpMax = 'Можно добавить не более {0} дополнительных ISO.'
+    errXpName = 'Для каждого ISO нужно имя в меню.'
+    errXpGone = 'Дополнительный ISO не найден:
+{0}'
+    errXpBcd = 'Не удалось добавить пункт меню загрузки «{0}».'
+    stXpPrepare = 'Подготовка дополнительных ISO...'
+    stXpMenu = 'Добавление дополнительных ISO в меню загрузки...'
+    logXp = 'Меню загрузки ({2}): «{0}» -> {1}'
+    logXpSkip = '«{0}» не добавлен в меню загрузки {1}: {2}'
+    logXpNoMenu = 'у основного образа нет такого меню загрузки'
+    logXpArch = 'архитектура {0}, нужна {1}'
+    logXpKept = '{0}: файлов, которые уже были на накопителе, сохранено: {1}'
+    logXpAdd = 'Дополнительный ISO: {0} | Архитектура: {1} | Загрузка: {2} | Пункты: {3}'
+    logXpPlan = 'Дополнительный ISO: «{0}» | {1} | {2} | {3} | {4}'
+    logXpMade = 'Дополнительный ISO: в ISO нет пригодного меню загрузки {0}, пункт создан из меню {1} ({2})'
+    xpDefault = 'Пункт по умолчанию (загружается по истечении ожидания)'
+    xpTimeout = 'Ожидание меню загрузки (секунды)'
+    xpTimeoutZero = '0 секунд: меню не показывается, пункт по умолчанию загружается сразу.'
+    xpDefMain = 'Основной образ'
+    errXpTimeout = 'Ожидание меню загрузки должно быть числом от 0 до 999 секунд.'
+    logXpBoot = 'Меню загрузки ({0}): по умолчанию «{1}», ожидание {2} с'
+    xpMainName = 'Имя основного образа в меню'
+    logXpMainName = 'Меню загрузки ({0}): основной образ показан как «{1}»'
+    logXpMainKept = 'Меню загрузки ({0}): у основного образа есть собственные пункты ({1}), их имена сохранены'
+    logXpToolsFound = 'Дополнительный ISO: найдено инструментов BIOS: {0}'
+    logXpToolsName = '{0}: инструментов: {1}'
+    logXpToolsMain = '{0}: инструменты BIOS попадают в главное меню (диспетчер загрузки основного образа, {1}, может не показывать меню инструментов)'
+    logXpTool = 'Меню загрузки (BIOS): инструмент «{0}» -> \{1}'
+    tgEmpty = 'Пустой диск UEFI:NTFS (без образа)'
+    infoEmpty = 'Образ не копируется. Позже скопируйте свои загрузочные файлы и инструменты в раздел NTFS.'
+    hintEmpty = 'Скрытый раздел UEFI:NTFS + пустой основной раздел. С MBR \bootmgr запускается и в BIOS.'
+    logEmpty = 'Пустой диск: образ не копируется'
+    logBiosOk = 'BIOS: загрузочный код MBR, активный раздел и загрузочный код {0}, загружающий \bootmgr, на месте'
+    logBiosNone = 'Загрузочный код BIOS не удалось проверить или он отсутствует ({0}); диск может загружаться только в UEFI'
+    logBiosGpt = 'GPT: диск загружается только в UEFI (для BIOS выберите MBR)'
+    stDoneEmpty = 'Готово. Скопируйте загрузочные файлы и инструменты на {0}'
+    helpText = 'КАК ПОЛЬЗОВАТЬСЯ
+
+1. Подключите USB-накопитель. Он автоматически появится в списке «Целевое устройство».
+   USB HDD/SSD и диски VHD/VHDX показываются, когда включён соответствующий переключатель.
+
+2. Нажмите «Обзор...» и выберите:
+   - ISO установки Windows,
+   - ISO WinPE / загрузочный ISO (Hiren''s, Strelec, средства восстановления, ...),
+   - или install.wim / install.esd из папки «sources» распакованной установки.
+   - или включите «Пустой диск UEFI:NTFS (без образа)»: накопитель готовится без образа,
+     а свои файлы (например, \efi\boot\bootx64.efi, \bootmgr) вы копируете позже.
+
+3. Режим:
+   - Загрузочный диск: создаёт USB-накопитель для установки Windows или WinPE.
+   - Windows To Go: портативная Windows, работающая прямо с накопителя.
+
+4. Разметка разделов:
+   - Автоматически: для образа выбирается лучшая разметка (рекомендуется).
+   Все три варианта работают с Secure Boot.
+   - FAT32 + NTFS: загружается в BIOS и UEFI.
+     Windows: файлы загрузки на FAT32, файлы установки на NTFS (install.wim более 4 ГБ поддерживается).
+     WinPE: ISO записывается на FAT32, остальное место становится разделом данных NTFS.
+   - UEFI:NTFS: небольшой скрытый раздел UEFI:NTFS плюс весь ISO на NTFS.
+     Нужен, когда в образе есть файлы размером 4 ГБ и более.
+
+5. Схема разделов: MBR загружается в BIOS и UEFI, GPT только в UEFI.
+
+6. Нажмите СТАРТ. Для образов Windows можно убрать требования Windows 11,
+   создать локальную учётную запись, пропустить вопросы о конфиденциальности, отключить BitLocker или
+   использовать свой файл AutoUnattend.xml.
+
+7. Дополнительные ISO (необязательно, режим «Загрузочный диск»): с помощью «Дополнительные ISO (WinPE / Windows)»
+   на тот же накопитель можно поместить другие ISO WinPE и установки Windows (мультизагрузочная USB).
+   - Каждый получает отдельный пункт в меню загрузки BIOS и UEFI. Если другой WIM-файл
+     уже использует тот же путь, новый автоматически переименовывается.
+   - «Пункты» определяет, какие WinPE и инструменты BIOS (MemTest86+, Grub4Dos, ...) из
+     ISO попадут в меню. WIM-файлы остальных не копируются.
+   - Можно задать имя основного образа в меню, пункт по умолчанию и время ожидания меню.
+   - Каждый ISO установки Windows устанавливает свою Windows; параметры установки из шага 6
+     применяются и к нему.
+   - Дополнительные ISO добавляются в главное меню загрузки накопителя. Собственные меню ISO
+     (например, меню Strelec, открываемое из Grub4Dos) не изменяются и показывают только свои пункты.
+
+8. Подтвердите предупреждение. ВСЕ ДАННЫЕ НА ВЫБРАННОМ НАКОПИТЕЛЕ БУДУТ СТЁРТЫ.
+   Файлы, заблокированные антивирусом (некоторые инструменты WinPE), пропускаются и перечисляются в
+   журнале; накопитель всё равно создаётся, отсутствуют только эти инструменты.
+
+9. USB -> ISO (необязательно): создаёт загрузочный файл ISO (BIOS и UEFI) из накопителя,
+   подготовленного в WinBoot Studio, включая дополнительные ISO. Невозможно для накопителей
+   Windows To Go и для накопителей, разделы которых были изменены позже.'
 }
 $Lang['tr'] = @{
     langName = 'Türkçe'
@@ -1123,6 +2627,14 @@ Bu ISO bir WIM dosyasını Windows Önyükleme Yöneticisi ile başlatmıyor (uy
     logXpToolsName = '{0}: {1} araç'
     logXpToolsMain = '{0}: BIOS araçları ana menüye eklenir (ana imajın önyükleme yöneticisi, {1}, araçlar menüsünü göstermeyebilir)'
     logXpTool = 'Önyükleme menüsü (BIOS): araç "{0}" -> \{1}'
+    tgEmpty = 'Boş UEFI:NTFS sürücü (imaj olmadan)'
+    infoEmpty = 'İmaj kopyalanmaz. Kendi önyükleme dosyalarınızı ve araçlarınızı sonradan NTFS bölümüne kopyalayın.'
+    hintEmpty = 'Gizli UEFI:NTFS bölümü + boş ana bölüm. MBR''de \bootmgr BIOS''ta da başlatılır.'
+    logEmpty = 'Boş sürücü: imaj kopyalanmayacak'
+    logBiosOk = 'BIOS: MBR önyükleme kodu, etkin bölüm ve \bootmgr''ı yükleyen {0} önyükleme kodu hazır'
+    logBiosNone = 'BIOS önyükleme kodu denetlenemedi ya da eksik ({0}); sürücü yalnızca UEFI''de açılabilir'
+    logBiosGpt = 'GPT: sürücü yalnızca UEFI''de açılır (BIOS için MBR seçin)'
+    stDoneEmpty = 'Tamamlandı. Önyükleme dosyalarınızı ve araçlarınızı {0} sürücüsüne kopyalayın'
     helpText = 'NASIL KULLANILIR
 
 1. USB sürücünüzü takın. "Hedef aygıt" listesinde otomatik olarak görünür.
@@ -1132,6 +2644,8 @@ Bu ISO bir WIM dosyasını Windows Önyükleme Yöneticisi ile başlatmıyor (uy
    - Windows kurulum ISO''su,
    - WinPE / önyüklenebilir ISO (Hiren''s, Strelec, kurtarma araçları vb.),
    - ya da çıkarılmış kurulum klasöründeki "sources" içinden install.wim / install.esd.
+   - ya da "Boş UEFI:NTFS sürücü (imaj olmadan)" seçeneğini açın: sürücü imajsız hazırlanır,
+     kendi dosyalarınızı (ör. \efi\boot\bootx64.efi, \bootmgr) sonradan kopyalarsınız.
 
 3. Mod:
    - Önyüklenebilir disk: Windows kurulum USB''si ya da WinPE USB''si hazırlar.
@@ -1171,6 +2685,299 @@ Bu ISO bir WIM dosyasını Windows Önyükleme Yöneticisi ile başlatmıyor (uy
 9. USB -> ISO (isteğe bağlı): WinBoot Studio ile hazırlanmış bir sürücünün, ek ISO''lar
    dahil, önyüklenebilir ISO kopyasını (BIOS ve UEFI) oluşturur. Windows To Go
    sürücülerinden ve bölümleri sonradan değiştirilmiş sürücülerden ISO oluşturulamaz.'
+}
+$Lang['uk'] = @{
+    langName = 'Українська'
+    subtitle = 'Завантажувальні USB для Windows, WinPE та Windows To Go'
+    btnAbout = 'Про програму'
+    cardSource = 'Джерело та ціль'
+    cardOptions = 'Параметри'
+    lblImage = 'Завантажувальний образ (ISO або install.wim / install.esd)'
+    imgPlaceholder = 'Виберіть ISO-образ, щоб почати.'
+    btnBrowse = 'Огляд...'
+    lblDevice = 'Цільовий пристрій'
+    devNoneItem = 'Пристрої не знайдено'
+    tgListHDD = 'Показувати USB-жорсткі диски'
+    tgListVHD = 'Показувати віртуальні диски (VHD/VHDX)'
+    noteSafe = 'Системні та завантажувальні диски не відображаються.'
+    removable = 'Знімний'
+    fixed = 'Фіксований'
+    lblMode = 'Режим'
+    modeBoot = 'Завантажувальний диск'
+    modeWTG = 'Windows To Go'
+    lblLayout = 'Розмітка розділів  (усі 3 підтримують Secure Boot)'
+    layAuto = 'Автоматично'
+    layDual = 'FAT32 + NTFS'
+    layUefi = 'UEFI:NTFS'
+    hintAuto = 'Автоматично: {0}. '
+    hintDualWin = 'FAT32 для завантаження + NTFS для інсталяції. Завантажується в BIOS та UEFI.'
+    hintDualPe = 'ISO записується на FAT32; вільне місце стає розділом даних NTFS.'
+    hintUefi = 'Прихований розділ UEFI:NTFS + увесь ISO на NTFS. Підтримуються файли понад 4 ГБ.'
+    hintWtg = 'Системний розділ FAT32 + розділ Windows NTFS.'
+    hintDualBad = 'У цьому образі є файли розміром 4 ГБ і більше: FAT32 + NTFS використовувати не можна.'
+    lblScheme = 'Схема розділів'
+    lblFS = 'Файлова система'
+    hintScheme = 'MBR: BIOS + UEFI   |   GPT: лише UEFI'
+    lblLabel = 'Мітка тому'
+    lblCluster = 'Розмір кластера'
+    clDefault = 'Типовий'
+    bytes = 'байт'
+    kb = 'КБ'
+    tgQuick = 'Швидке форматування'
+    btnLog = 'Журнал'
+    btnStart = 'СТАРТ'
+    btnClose = 'Закрити'
+    btnCancel = 'Скасувати'
+    ready = 'Готово'
+    devFound = 'Знайдено пристроїв: {0}'
+    devNone = 'Пристроїв не знайдено. Підключіть USB-накопичувач або ввімкніть «Показувати USB-жорсткі диски».'
+    disk = 'Диск'
+    ttRefresh = 'Оновити список пристроїв'
+    pickTitle = 'Виберіть ISO-образ або install.wim/install.esd із розпакованої папки встановлення'
+    fltAll = 'Образи'
+    fltIso = 'ISO-образи'
+    fltWim = 'Інсталяційний образ Windows'
+    fltXml = 'XML-файли'
+    infoWindows = 'Встановлення Windows  |  {0}  |  редакцій: {1}  |  {2}'
+    infoPe = 'ISO WinPE  |  {0}  |  найбільший файл {1}'
+    infoWim = 'Лише інсталяційний образ (Windows To Go)  |  {0}  |  редакцій: {1}'
+    stScan = 'Аналіз образу...'
+    scanOk = 'Образ готовий: {0}'
+    logImage = 'Образ: {0} | Тип: {1} | Мітка: {2} | Редакції: {3} | Архітектура: {4} | Збірка: {5}'
+    stPrepare = 'Підготовка...'
+    stPartition = 'Розмітка пристрою ({0})...'
+    stFormatBoot = 'Форматування розділу FAT32...'
+    stFormatMain = 'Форматування розділу {0}...'
+    stUefi = 'Запис розділу UEFI:NTFS...'
+    stCopy = 'Копіювання файлів...'
+    dtCopy = '{0}  -  залишилося {1}'
+    stApply = 'Застосування образу Windows (індекс {0})...'
+    stBcd = 'Налаштування меню завантаження...'
+    stBcdboot = 'Встановлення файлів завантаження...'
+    stUnattend = 'Запис файлів автоматичного встановлення...'
+    stBootWim = 'Видалення вимог Windows 11 з boot.wim...'
+    logBootWim = 'boot.wim (індекс {0}): перевірки вимог Windows 11 вимкнено в його реєстрі.'
+    logBootWimFail = 'Не вдалося змінити boot.wim ({0}). Як і раніше використовується метод AutoUnattend.xml.'
+    logBootWimSpace = 'Недостатньо вільного місця на {0} для зміни boot.wim. Як і раніше використовується метод AutoUnattend.xml.'
+    stFinal = 'Завершення, зачекайте...'
+    stDone = 'Готово. Накопичувач готовий.'
+    stCancelling = 'Скасування, зачекайте...'
+    stCancelled = 'Операцію скасовано.'
+    stFailed = 'Операція не вдалася.'
+    logCopy = 'Копіювання: {0}'
+    logCopyBlocked = 'Пропущено, заблоковано антивірусом: {0}'
+    logCopyBlockedSum = 'Пропущено файлів, заблокованих антивірусом: {0}. Накопичувач готовий; відсутні лише інструменти з цих файлів.'
+    stDoneBlocked = 'Готово, але файлів, заблокованих антивірусом, пропущено: {0} (див. журнал).'
+    logWritten = '{0} записано.'
+    errTitle = 'Помилка'
+    warnTitle = 'Попередження'
+    errNotBootable = 'Цей образ не є завантажувальним (немає bootmgr або завантажувача EFI\Boot) і не містить install.wim/esd.'
+    errSwm = 'Розділені образи (install.swm) не підтримуються.'
+    errFat32Big = 'Цей образ неможливо записати з розміткою FAT32 + NTFS (файл розміром 4 ГБ або більше, або дані завеликі для FAT32). Використайте UEFI:NTFS або «Автоматично».'
+    errTooSmall = 'Цільовий пристрій надто малий. Потрібно: {0:N1} ГБ, доступно: {1:N1} ГБ.'
+    errDiskpart = 'Помилка Diskpart (код виходу {0}).'
+    errDism = 'Помилка DISM (код виходу {0}).'
+    errBcdboot = 'Помилка BCDBoot (код виходу {0}).'
+    errMount = 'Не вдалося змонтувати ISO-образ.'
+    errNoLetter = 'Не вдалося призначити літеру диска новому розділу.'
+    errSameDisk = 'Вибраний образ розташований на цільовому пристрої. Виберіть інший пристрій або перемістіть образ.'
+    errNoDevice = 'Виберіть цільовий пристрій.'
+    errNoImage = 'Спочатку виберіть образ.'
+    errWtgNeedsWin = 'Для Windows To Go потрібен образ Windows, що містить install.wim або install.esd.'
+    errNeedsBoot = 'Цей образ містить лише install.wim/esd. З ним можливий тільки Windows To Go.'
+    errUefiImg = 'Вбудований образ UEFI:NTFS пошкоджено (невідповідність SHA-256).'
+    errUefiPart = 'Не вдалося створити або перевірити розділ UEFI:NTFS.'
+    errUser = 'Недійсне ім''я користувача. Використовуйте не більше 20 символів і жодного з таких: " / \ [ ] : ; | = , + * ? < > @'
+    errCustom = 'Виберіть дійсний файл AutoUnattend.xml.'
+    warnErase = 'УВЕСЬ НАВЕДЕНИЙ НИЖЧЕ ДИСК БУДЕ СТЕРТО, РАЗОМ ІЗ УСІМА ЙОГО РОЗДІЛАМИ:
+
+{0}
+
+Продовжити?'
+    lblParts = 'Розділи:'
+    noParts = 'немає'
+    noLabel = 'Без мітки'
+    askCancel = 'Скасувати поточну операцію?
+
+Пристрій може залишитися в непридатному для використання стані.'
+    wtgRemovable = 'Вибраний пристрій визначається як знімний флеш-накопичувач. Windows To Go на ньому може працювати повільно, а деякі функції можуть працювати неправильно.
+
+Все одно продовжити?'
+    uxTitle = 'Користувацький інтерфейс Windows'
+    uxHeader = 'Налаштування встановлення Windows'
+    uxReq = 'Прибрати вимоги 4 ГБ+ ОЗП, Secure Boot і TPM 2.0 (+ auto.cmd для оновлень)'
+    uxMSA = 'Прибрати вимогу онлайн-облікового запису Microsoft'
+    uxLocal = 'Створити локальний обліковий запис з цим іменем користувача:'
+    uxRegional = 'Використовувати регіональні параметри цього комп''ютера (клавіатура, мова, часовий пояс)'
+    uxPrivacy = 'Вимкнути збирання даних (пропустити запитання про конфіденційність)'
+    uxBitLocker = 'Вимкнути автоматичне шифрування пристрою BitLocker'
+    uxSan = 'Заборонити Windows To Go доступ до внутрішніх дисків'
+    uxCustom = 'Використовувати мій файл AutoUnattend.xml:'
+    btnOK = 'OK'
+    btnCancelDlg = 'Скасувати'
+    btnYes = 'Так'
+    btnNo = 'Ні'
+    btnContinue = 'Стерти й почати'
+    btnCloseDlg = 'Закрити'
+    edTitle = 'Редакція Windows'
+    edLabel = 'Виберіть редакцію Windows для накопичувача Windows To Go:'
+    logTitle = 'Журнал'
+    btnClear = 'Очистити'
+    btnSave = 'Зберегти'
+    aboutTitle = 'Про програму'
+    aboutBy = 'Цей застосунок написав Abdullah ERTÜRK.'
+    credits = 'На основі робіт: @rpo, @freddie-o, @BAU & @abbodi1406, @mustafa-gotr (bensuslu11). auto.cmd: AveYo. UEFI:NTFS: Pete Batard (GPLv2+).'
+    uacFail = 'Не вдалося підвищити права через UAC до адміністратора!
+
+Натисніть скрипт правою кнопкою миші та виберіть «Запуск від імені адміністратора».'
+    uiFail = 'Не вдалося скомпілювати інтерфейс користувача:'
+    logStart = '{0} v{1} запущено - Windows {2}'
+    logDev = 'Цільовий пристрій: {0}'
+    logMode = 'Режим: {0} | Розмітка: {1} | Схема: {2} | Файлова система: {3} | Кластер: {4} | Мітка: {5} | Швидко: {6}'
+    logEdition = 'Редакція: {0} (індекс {1})'
+    logUx = 'Параметри встановлення: {0}'
+    logDone = 'Операцію завершено за {0}.'
+    logNone = 'немає'
+    btnExtras = 'Додаткові ISO (WinPE / Windows) ({0})'
+    btnExtrasWtg = 'Додаткові ISO: лише завантажувальний накопичувач'
+    ttExtras = 'Додайте на накопичувач інші ISO WinPE або встановлення Windows. Кожен отримає окремий пункт у меню завантаження BIOS та UEFI.'
+    xpTitle = 'Додаткові ISO (WinPE / Windows)'
+    xpHeader = 'Кожен ISO додається до меню завантаження окремим пунктом'
+    xpEmpty = 'Додаткових ISO поки немає. Натисніть «Додати ISO...», щоб додати.'
+    xpHint = 'WIM-файли копіюються разом зі шляхом усередині ISO; якщо цей шлях уже зайнятий іншим файлом, їх буде перейменовано на sources\wbs_peN.wim. Можна додавати лише ISO, що завантажуються через диспетчер завантаження Windows. Старі версії WinPE можуть не запускатися за ввімкненого Secure Boot. Також можна додати кілька ISO встановлення Windows.'
+    xpAdd = 'Додати ISO...'
+    logXpNoneFw = 'Меню завантаження ({0}): додатковий пункт не вибрано; у режимі {0} основний образ запускається без меню'
+    xpPickOneFw = 'Жодного пункту {0} не вибрано. У режимі {0} меню не показується, а основний образ запускається одразу.'
+    errXpNone = '{0}: виберіть принаймні один пункт.'
+    errXpWinSetup = '{0}: не вдалося підготувати boot.wim цього ISO встановлення Windows. Оскільки на накопичувачі вже є інше встановлення Windows, цей ISO додати не можна. Докладніше див. у журналі.'
+    logXpWinInst = '{0}: інсталяційний образ -> {1}'
+    logBootWimSetup = 'boot.wim (індекс {0}): програма встановлення використовуватиме {1}.'
+    logXpWin = '{0}: ISO встановлення Windows. До нього застосовуються параметри встановлення (обхід вимог Windows 11, автоматичне встановлення).'
+    xpPickTools = 'Інструменти BIOS'
+    xpPickEntries = 'Пункти WinPE'
+    xpPickSub = 'Виберіть, що додати до меню завантаження. WIM-файли вимкнених пунктів не копіюються.'
+    xpPickTitle = '{0}: пункти меню завантаження'
+    xpPick = 'Пункти {0}/{1}'
+    btnIso = 'USB → ISO'
+    isoTitle = 'Створити ISO з USB-накопичувача'
+    isoSub = 'Для накопичувачів з WinBoot Studio. ISO завантажується в BIOS та UEFI.'
+    isoDevice = 'USB-накопичувач'
+    isoOut = 'Зберегти ISO як'
+    btnIsoCreate = 'Створити ISO'
+    isoInfo = 'Підготовлено у WinBoot Studio {0} на {1}'
+    isoModeSetup = 'Встановлення Windows'
+    isoModeWinpe = 'WinPE'
+    isoOverwrite = '{0} уже існує. Замінити?'
+    errIsoNotWbs = 'Цей накопичувач не було підготовлено у WinBoot Studio (або підготовку не завершено). ISO можна створити лише з накопичувача, підготовленого у WinBoot Studio 2.0 або новішої версії.'
+    errIsoWtg = 'Неможливо створити ISO з накопичувача Windows To Go.'
+    errIsoChanged = 'Розділи цього накопичувача було змінено після підготовки у WinBoot Studio, тому створити ISO неможливо.'
+    errIsoNoOut = 'Виберіть дійсне місце для збереження файлу ISO.'
+    errIsoSameDisk = 'ISO не можна зберегти на накопичувач, з якого його створюють.'
+    errIsoSpace = 'Недостатньо вільного місця в {0}: потрібно {1:N1} ГБ, вільно {2:N1} ГБ.'
+    errIsoNoBoot = 'На накопичувачі не знайдено завантажувального образу CD (WinBoot\bios.img, WinBoot\uefi.img, boot\etfsboot.com, efi\microsoft\boot\efisys.bin). Створити завантажувальний ISO неможливо.'
+    stIsoRead = 'Читання накопичувача...'
+    stIsoBuild = 'Підготовка файлової системи ISO...'
+    stIsoWrite = 'Запис {0}...'
+    dtIsoWrite = '{0} / {1}  -  залишилося часу {2}'
+    stIsoDone = 'Готово. Файл ISO готовий.'
+    logIsoStart = 'ISO: {0}  ->  {1}'
+    logIsoOpen = 'Розділ {0} відкрито як {1} для читання'
+    logIsoFiles = 'Файлів: {0}, {1:N2} ГБ (файлів основного розділу, що також були на завантажувальному розділі: {2}; використовуються файли завантажувального розділу)'
+    logIsoBoot = 'Завантажувальний образ {0}: {1}'
+    logIsoNoPrompt = '{0}: ISO запускається без запиту «Press any key to boot from CD or DVD» ({1})'
+    logIsoNoFw = 'Немає завантажувального образу {0}: ISO не запуститься в режимі {0}.'
+    logIsoDone = 'ISO записано: {0} ({1})'
+    logWbsIdFail = 'Не вдалося записати маркер накопичувача WinBoot Studio (USB -> ISO не працюватиме з цим накопичувачем): {0}'
+    errXpNoBcd = '{0}
+
+Цей ISO не запускає WIM-файл через диспетчер завантаження Windows (немає відповідного запису BCD), тому його не можна додати до меню завантаження.'
+    errXpDup = '{0} уже є в списку або є основним образом.'
+    errXpMax = 'Можна додати щонайбільше {0} додаткових ISO.'
+    errXpName = 'Для кожного ISO потрібна назва в меню.'
+    errXpGone = 'Додатковий ISO не знайдено:
+{0}'
+    errXpBcd = 'Не вдалося додати пункт меню завантаження «{0}».'
+    stXpPrepare = 'Підготовка додаткових ISO...'
+    stXpMenu = 'Додавання додаткових ISO до меню завантаження...'
+    logXp = 'Меню завантаження ({2}): «{0}» -> {1}'
+    logXpSkip = '«{0}» не додано до меню завантаження {1}: {2}'
+    logXpNoMenu = 'в основного образу немає такого меню завантаження'
+    logXpArch = 'архітектура {0}, потрібна {1}'
+    logXpKept = '{0}: збережено файлів, що вже були на накопичувачі: {1}'
+    logXpAdd = 'Додатковий ISO: {0} | Архітектура: {1} | Завантаження: {2} | Пункти: {3}'
+    logXpPlan = 'Додатковий ISO: «{0}» | {1} | {2} | {3} | {4}'
+    logXpMade = 'Додатковий ISO: в ISO немає придатного меню завантаження {0}, пункт створено з меню {1} ({2})'
+    xpDefault = 'Типовий пункт (завантажується після очікування)'
+    xpTimeout = 'Очікування меню завантаження (секунди)'
+    xpTimeoutZero = '0 секунд: меню не показується, пункт за замовчуванням завантажується одразу.'
+    xpDefMain = 'Основний образ'
+    errXpTimeout = 'Очікування меню завантаження має бути числом від 0 до 999 секунд.'
+    logXpBoot = 'Меню завантаження ({0}): за замовчуванням «{1}», очікування {2} с'
+    xpMainName = 'Назва основного образу в меню'
+    logXpMainName = 'Меню завантаження ({0}): основний образ показано як «{1}»'
+    logXpMainKept = 'Меню завантаження ({0}): в основного образу є власні пункти ({1}), їхні назви збережено'
+    logXpToolsFound = 'Додатковий ISO: знайдено інструментів BIOS: {0}'
+    logXpToolsName = '{0}: інструментів: {1}'
+    logXpToolsMain = '{0}: інструменти BIOS потрапляють до головного меню (диспетчер завантаження основного образу, {1}, може не показувати меню інструментів)'
+    logXpTool = 'Меню завантаження (BIOS): інструмент «{0}» -> \{1}'
+    tgEmpty = 'Порожній диск UEFI:NTFS (без образу)'
+    infoEmpty = 'Образ не копіюється. Пізніше скопіюйте власні завантажувальні файли та інструменти до розділу NTFS.'
+    hintEmpty = 'Прихований розділ UEFI:NTFS + порожній основний розділ. З MBR \bootmgr запускається і в BIOS.'
+    logEmpty = 'Порожній диск: образ не копіюється'
+    logBiosOk = 'BIOS: завантажувальний код MBR, активний розділ і завантажувальний код {0}, що завантажує \bootmgr, на місці'
+    logBiosNone = 'Завантажувальний код BIOS не вдалося перевірити або він відсутній ({0}); диск може завантажуватися лише в UEFI'
+    logBiosGpt = 'GPT: диск завантажується лише в UEFI (для BIOS виберіть MBR)'
+    stDoneEmpty = 'Готово. Скопіюйте завантажувальні файли та інструменти на {0}'
+    helpText = 'ЯК КОРИСТУВАТИСЯ
+
+1. Підключіть USB-накопичувач. Він автоматично з''явиться в полі «Цільовий пристрій».
+   USB HDD/SSD та диски VHD/VHDX показуються, коли ввімкнено відповідний перемикач.
+
+2. Натисніть «Огляд...» і виберіть:
+   - ISO встановлення Windows,
+   - ISO WinPE / завантажувальний ISO (Hiren''s, Strelec, засоби відновлення, ...),
+   - або install.wim / install.esd із папки «sources» розпакованого встановлення.
+   - або увімкніть «Порожній диск UEFI:NTFS (без образу)»: накопичувач готується без образу,
+     а власні файли (наприклад, \efi\boot\bootx64.efi, \bootmgr) ви копіюєте пізніше.
+
+3. Режим:
+   - Завантажувальний диск: створює USB-накопичувач для встановлення Windows або WinPE.
+   - Windows To Go: портативна Windows, що працює безпосередньо з накопичувача.
+
+4. Розмітка розділів:
+   - Автоматично: для образу вибирається найкраща розмітка (рекомендовано).
+   Усі три варіанти працюють із Secure Boot.
+   - FAT32 + NTFS: завантажується в BIOS та UEFI.
+     Windows: файли завантаження на FAT32, файли встановлення на NTFS (install.wim понад 4 ГБ підтримується).
+     WinPE: ISO записується на FAT32, решта місця стає розділом даних NTFS.
+   - UEFI:NTFS: невеликий прихований розділ UEFI:NTFS плюс увесь ISO на NTFS.
+     Потрібен, коли в образі є файли розміром 4 ГБ і більше.
+
+5. Схема розділів: MBR завантажується в BIOS та UEFI, GPT лише в UEFI.
+
+6. Натисніть СТАРТ. Для образів Windows можна прибрати вимоги Windows 11,
+   створити локальний обліковий запис, пропустити запитання про конфіденційність, вимкнути BitLocker або
+   використати власний файл AutoUnattend.xml.
+
+7. Додаткові ISO (необов''язково, режим «Завантажувальний диск»): за допомогою «Додаткові ISO (WinPE / Windows)»
+   на той самий накопичувач можна помістити інші ISO WinPE та встановлення Windows (мультизавантажувальна USB).
+   - Кожен отримає окремий пункт у меню завантаження BIOS та UEFI. Якщо інший WIM-файл
+     уже використовує той самий шлях, новий автоматично перейменовується.
+   - «Пункти» визначає, які WinPE та інструменти BIOS (MemTest86+, Grub4Dos, ...) з
+     ISO потраплять до меню. WIM-файли решти не копіюються.
+   - Можна задати назву основного образу в меню, пункт за замовчуванням і час очікування меню.
+   - Кожен ISO встановлення Windows встановлює власну Windows; параметри встановлення з кроку 6
+     застосовуються й до нього.
+   - Додаткові ISO додаються до головного меню завантаження накопичувача. Власні меню ISO
+     (наприклад, меню Strelec, що відкривається з Grub4Dos) не змінюються й показують лише свої пункти.
+
+8. Підтвердьте попередження. УСІ ДАНІ НА ВИБРАНОМУ НАКОПИЧУВАЧІ БУДЕ СТЕРТО.
+   Файли, заблоковані антивірусом (деякі інструменти WinPE), пропускаються й перелічуються в
+   журналі; накопичувач усе одно створюється, відсутні лише ці інструменти.
+
+9. USB -> ISO (необов''язково): створює завантажувальний файл ISO (BIOS та UEFI) з накопичувача,
+   підготовленого у WinBoot Studio, разом із додатковими ISO. Неможливо для накопичувачів
+   Windows To Go та для накопичувачів, розділи яких було змінено пізніше.'
 }
 $RegPath    = 'HKCU:\Software\abdullah-erturk\WinBootStudio'
 $RegPathOld = 'HKCU:\Software\abdullah-erturk\Win10SetupDisk'     # settings of the old "Win10+ Setup Disk" are still read
@@ -2331,7 +4138,7 @@ try {
     [void][System.Windows.Forms.MessageBox]::Show(((T 'uiFail') + "`n`n" + $_.Exception.Message), $AppName, 'OK', 'Error')
     exit
 }
-[W10SD.Theme]::Init(800, 650)
+[W10SD.Theme]::Init(800, 682)
 # light or dark colours (the sun / moon button of the main window)
 if ([string](Get-Setting 'Theme' 'dark') -eq 'light') { [W10SD.Theme]::SetPalette($true) }
 #endregion
@@ -11423,6 +13230,32 @@ $WorkerProcess = {
         return , $img
     }
 
+    # BIOS boot of an empty drive: Windows wrote the MBR boot code (diskpart convert mbr) and the NTFS/exFAT boot code that
+    # loads \bootmgr (Format-Volume); the main partition is the active one. Checked here, so the log tells whether the drive
+    # will start bootmgr on BIOS once the user copies it there. GPT drives start on UEFI only.
+    function Test-BiosBoot([int]$Disk, $Part) {
+        if ($Prm.Scheme -ne 'MBR') { Log (T 'logBiosGpt'); return }
+        try {
+            $mbr = [W10SD.RawDisk]::Read($Disk, 0, 512)
+            $code = $false; for ($i = 0; $i -lt 440; $i++) { if ($mbr[$i] -ne 0) { $code = $true; break } }
+            $off = [long](Get-Partition -DiskNumber $Disk -PartitionNumber $Part.PartitionNumber).Offset
+            $active = $false
+            for ($k = 0; $k -lt 4; $k++) {
+                $e = 0x1BE + 16 * $k
+                if ([long][BitConverter]::ToUInt32($mbr, $e + 8) * 512 -eq $off) { $active = $mbr[$e] -eq 0x80 }
+            }
+            $vbr = [W10SD.RawDisk]::Read($Disk, $off, 8192)
+            $a = [Text.Encoding]::ASCII.GetString($vbr); $u = [Text.Encoding]::Unicode.GetString($vbr) + [Text.Encoding]::Unicode.GetString($vbr, 1, $vbr.Length - 1)
+            $pbr = ($a.Contains('BOOTMGR') -or $u.Contains('BOOTMGR'))
+            if ($code -and $active -and $pbr) { Log (T 'logBiosOk' $Prm.FS) }
+            else {
+                $miss = @(); if (-not $code) { $miss += 'MBR' }; if (-not $active) { $miss += 'active' }; if (-not $pbr) { $miss += "$($Prm.FS) boot code" }
+                Log (T 'logBiosNone' ($miss -join ', '))
+                $sync.DoneWarn = $true
+            }
+        } catch { Log (T 'logBiosNone' $_.Exception.Message) }
+    }
+
     function Format-Main([string]$Letter, [string]$Label) {
         $fv = @{ DriveLetter = $Letter; FileSystem = $Prm.FS; NewFileSystemLabel = $Label; Force = $true; Confirm = $false }
         if ($Prm.Cluster -gt 0) { $fv.AllocationUnitSize = $Prm.Cluster }
@@ -11692,16 +13525,23 @@ $WorkerProcess = {
     try {
         $D = [int]$Prm.Disk
         Set-Step (T 'stPrepare')
-        $src  = Mount-Source $Prm.ImagePath $Prm.IsIso
-        $root = $src.Root
-        $rootLen = $root.TrimEnd('\').Length + 1
-        $diskSize = [double](Get-Disk -Number $D).Size
         $layout = $Prm.Layout            # dual | uefintfs | wtg
-        $kind   = $Prm.Kind              # windows | winpe | wimonly
+        $kind   = $Prm.Kind              # windows | winpe | wimonly | empty
+        # empty: UEFI:NTFS layout with nothing copied; the user fills the NTFS partition later
+        $root = $null; $rootLen = 0
+        if ($kind -ne 'empty') {
+            $src  = Mount-Source $Prm.ImagePath $Prm.IsIso
+            $root = $src.Root
+            $rootLen = $root.TrimEnd('\').Length + 1
+        }
+        $diskSize = [double](Get-Disk -Number $D).Size
 
         # --- what goes where, and how much room it needs
         $all = @(); $fatFiles = @(); $mainFiles = @(); $fatSize = [uint64]0
-        if ($layout -eq 'wtg') {
+        if ($kind -eq 'empty') {
+            Log (T 'logEmpty')
+            $need = 256MB
+        } elseif ($layout -eq 'wtg') {
             $fatSize = [uint64]350MB
             $need = $fatSize + [double]$Prm.ImageSize + 2GB
         } else {
@@ -11912,7 +13752,11 @@ $WorkerProcess = {
         Log "FAT32=$boot  MAIN=$main"
         Check-Cancel
 
-        if ($layout -ne 'wtg') {
+        if ($kind -eq 'empty') {
+            Set-Step (T 'stFinal') 100
+            Test-BiosBoot $D $mp
+            $sync.DoneText = T 'stDoneEmpty' $main
+        } elseif ($layout -ne 'wtg') {
             # --- copy the image
             $jobs = New-Object System.Collections.Generic.List[object]
             foreach ($set in @(@($boot, $fatFiles), @($main, $mainFiles))) {
@@ -12012,7 +13856,8 @@ $WorkerProcess = {
                                            'set id=c12a7328-f81f-11d2-ba4b-00a0c93ec93b override', 'exit')
             }
         }
-        Write-WbsId $main $bp $mp $layout $kind
+        # an empty drive gets no \WinBoot\WinBoot.id: its content is the user's, USB -> ISO does not take it
+        if ($kind -ne 'empty') { Write-WbsId $main $bp $mp $layout $kind }
         $sync.Result = 'ok'
     } catch {
         if ($sync.Cancel -or $_.Exception.Message -eq 'WTG_CANCELLED') {
@@ -12332,7 +14177,7 @@ $Form = New-Object W10SD.AppForm
 $Form.Title = 'WinBoot Studio'
 $Form.MinimizeBox = $true
 $Form.SubtitleRight = 516
-$Form.SetDesignSize(800, 650)
+$Form.SetDesignSize(800, 682)
 
 $btnLang  = New-Ctl 'FlatButton' $Form 526 24 104 34
 $btnAbout = New-Ctl 'FlatButton' $Form 636 24 104 34
@@ -12343,49 +14188,51 @@ function Set-ThemeGlyph { $btnTheme.Text = if ([W10SD.Theme]::Light) { [string][
 Set-ThemeGlyph
 
 # --- card: source and target
-$cardSrc = New-Ctl 'Card' $Form 20 84 380 392
+$cardSrc = New-Ctl 'Card' $Form 20 84 380 424
 $capImage   = New-Caption $cardSrc 18 46 344
 $fldImage   = New-Ctl 'Field' $cardSrc 18 66 236 34
 $fldImage.ReadOnly = $true
 $btnBrowse  = New-Ctl 'FlatButton' $cardSrc 262 66 100 34
 $lblInfo    = New-Text $cardSrc 18 106 344 40 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capDevice  = New-Caption $cardSrc 18 152 344
-$dropDevice = New-Ctl 'DropField' $cardSrc 18 172 296 34
-$btnRefresh = New-Ctl 'FlatButton' $cardSrc 322 172 40 34
+# empty drive: the UEFI:NTFS layout with nothing copied, for the user's own files
+$tgEmpty    = New-Ctl 'Toggle' $cardSrc 18 148 344 26
+$capDevice  = New-Caption $cardSrc 18 184 344
+$dropDevice = New-Ctl 'DropField' $cardSrc 18 204 296 34
+$btnRefresh = New-Ctl 'FlatButton' $cardSrc 322 204 40 34
 $btnRefresh.Font = [W10SD.Theme]::Icon
 $btnRefresh.Text = [string][char]0xE72C
-$lblDevInfo = New-Text $cardSrc 18 210 344 38([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$tgHDD      = New-Ctl 'Toggle' $cardSrc 18 252 344 26
-$tgVHD      = New-Ctl 'Toggle' $cardSrc 18 284 344 26
+$lblDevInfo = New-Text $cardSrc 18 242 344 38 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$tgHDD      = New-Ctl 'Toggle' $cardSrc 18 284 344 26
+$tgVHD      = New-Ctl 'Toggle' $cardSrc 18 316 344 26
 $tgHDD.Checked = [bool][int](Get-Setting 'ListHDD' 0)
 $tgVHD.Checked = [bool][int](Get-Setting 'ListVHD' 0)
-$btnExtras  = New-Ctl 'FlatButton' $cardSrc 18 318 344 32
-$lblSafe    = New-Text $cardSrc 18 358 344 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$btnExtras  = New-Ctl 'FlatButton' $cardSrc 18 350 344 32
+$lblSafe    = New-Text $cardSrc 18 390 344 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 
 # --- card: options
-$cardOpt = New-Ctl 'Card' $Form 412 84 368 392
+$cardOpt = New-Ctl 'Card' $Form 412 84 368 424
 $capMode     = New-Caption $cardOpt 18 46 332
 $segMode     = New-Ctl 'Segmented' $cardOpt 18 66 332 34
-$capLayout   = New-Caption $cardOpt 18 108 332
-$segLayout   = New-Ctl 'Segmented' $cardOpt 18 128 332 34
-$lblLayout   = New-Text $cardOpt 18 166 332 36 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capScheme   = New-Caption $cardOpt 18 206 158
-$capFS       = New-Caption $cardOpt 192 206 158
-$segScheme   = New-Ctl 'Segmented' $cardOpt 18 226 158 34
-$segFS       = New-Ctl 'Segmented' $cardOpt 192 226 158 34
+$capLayout   = New-Caption $cardOpt 18 116 332
+$segLayout   = New-Ctl 'Segmented' $cardOpt 18 136 332 34
+$lblLayout   = New-Text $cardOpt 18 174 332 36 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$capScheme   = New-Caption $cardOpt 18 222 158
+$capFS       = New-Caption $cardOpt 192 222 158
+$segScheme   = New-Ctl 'Segmented' $cardOpt 18 242 158 34
+$segFS       = New-Ctl 'Segmented' $cardOpt 192 242 158 34
 $segScheme.SetOptions([string[]]@('MBR', 'GPT'))
 $segFS.SetOptions([string[]]@('NTFS', 'exFAT'))
-$lblScheme   = New-Text $cardOpt 18 264 332 18 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capLabel    = New-Caption $cardOpt 18 290 158
-$capCluster  = New-Caption $cardOpt 192 290 158
-$fldLabel    = New-Ctl 'Field' $cardOpt 18 310 158 34
+$lblScheme   = New-Text $cardOpt 18 280 332 18 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$capLabel    = New-Caption $cardOpt 18 314 158
+$capCluster  = New-Caption $cardOpt 192 314 158
+$fldLabel    = New-Ctl 'Field' $cardOpt 18 334 158 34
 $fldLabel.MaxLength = 32
-$dropCluster = New-Ctl 'DropField' $cardOpt 192 310 158 34
-$tgQuick     = New-Ctl 'Toggle' $cardOpt 18 354 332 26
+$dropCluster = New-Ctl 'DropField' $cardOpt 192 334 158 34
+$tgQuick     = New-Ctl 'Toggle' $cardOpt 18 386 332 26
 $tgQuick.Checked = $true
 
 # --- card: status
-$cardStat  = New-Ctl 'Card' $Form 20 488 760 94
+$cardStat  = New-Ctl 'Card' $Form 20 520 760 94
 $lblStatus = New-Text $cardStat 18 14 520 24 ([W10SD.Theme]::Bold) ([W10SD.Theme]::Text)
 $lblTime   = New-Text $cardStat 540 14 202 24 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 $lblTime.TextAlign = 'MiddleRight'
@@ -12393,10 +14240,10 @@ $bar       = New-Ctl 'GlowBar' $cardStat 18 46 724 10
 $lblDetail = New-Text $cardStat 18 62 724 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 
 # --- bottom buttons
-$btnLog   = New-Ctl 'FlatButton' $Form 20 596 120 38
-$btnIso   = New-Ctl 'FlatButton' $Form 148 596 160 38
-$btnClose = New-Ctl 'FlatButton' $Form 530 596 120 38
-$btnStart = New-Ctl 'FlatButton' $Form 660 596 120 38
+$btnLog   = New-Ctl 'FlatButton' $Form 20 628 120 38
+$btnIso   = New-Ctl 'FlatButton' $Form 148 628 160 38
+$btnClose = New-Ctl 'FlatButton' $Form 530 628 120 38
+$btnStart = New-Ctl 'FlatButton' $Form 660 628 120 38
 $btnStart.Primary = $true
 $btnStart.Enabled = $false
 
@@ -12447,7 +14294,7 @@ function Get-Mode { if ($segMode.SelectedIndex -eq 1) { return 'wtg' } return 's
 # extra WinPE ISOs can be added when the main image starts with the Windows Boot Manager (it has a BCD store)
 function Test-XpAllowed {
     $sc = $App.Scan
-    return [bool]($sc -and (Get-Mode) -eq 'setup' -and $sc.Kind -in 'windows', 'winpe' -and ($sc.HasBcdBios -or $sc.HasBcdUefi))
+    return [bool]($sc -and -not $tgEmpty.Checked -and (Get-Mode) -eq 'setup' -and $sc.Kind -in 'windows', 'winpe' -and ($sc.HasBcdBios -or $sc.HasBcdUefi))
 }
 function Get-ActiveExtras { if (Test-XpAllowed) { return @($App.Extras) } return @() }
 
@@ -12469,6 +14316,7 @@ function Test-DualPossible {
 
 # dual | uefintfs | wtg
 function Get-EffectiveLayout {
+    if ($tgEmpty.Checked) { return 'uefintfs' }
     if ((Get-Mode) -eq 'wtg') { return 'wtg' }
     switch ($segLayout.SelectedIndex) {
         1 { return 'dual' }
@@ -12482,6 +14330,7 @@ function Update-LayoutHint {
     $eff = Get-EffectiveLayout
     $kind = $null; if ($App.Scan) { $kind = $App.Scan.Kind }
     $lblLayout.ForeColor = [W10SD.Theme]::Dim
+    if ($tgEmpty.Checked) { $lblLayout.Text = T 'hintEmpty'; return }
     switch ($eff) {
         'wtg'      { $txt = T 'hintWtg' }
         'uefintfs' { $txt = T 'hintUefi' }
@@ -12501,6 +14350,7 @@ function Update-LayoutHint {
 function Update-ImageInfo {
     $sc = $App.Scan
     $lblInfo.ForeColor = [W10SD.Theme]::Dim
+    if ($tgEmpty.Checked) { $lblInfo.Text = T 'infoEmpty'; return }
     if (-not $sc) { $fldImage.Text = ''; $lblInfo.Text = T 'imgPlaceholder'; return }
     switch ($sc.Kind) {
         'windows' { $lblInfo.Text = T 'infoWindows' $sc.Arch $sc.Editions.Count (Format-Size $sc.TotalSize) }
@@ -12528,21 +14378,27 @@ function Get-EraseText($Dev) {
 function Update-Rules {
     $b = $App.Busy
     $kind = $null; if ($App.Scan) { $kind = $App.Scan.Kind }
+    $empty = $tgEmpty.Checked
+    # empty drive: no image, bootable disk mode, UEFI:NTFS layout
+    if ($empty) { $kind = 'empty'; $segMode.SelectedIndex = 0; $segLayout.SelectedIndex = 2 }
     if ($kind -eq 'winpe') { $segMode.SelectedIndex = 0 }
     if ($kind -eq 'wimonly') { $segMode.SelectedIndex = 1 }
-    $segMode.Enabled = (-not $b) -and ($kind -ne 'winpe') -and ($kind -ne 'wimonly')
+    $segMode.Enabled = (-not $b) -and ($kind -notin 'winpe', 'wimonly', 'empty')
     $wtg = (Get-Mode) -eq 'wtg'
-    $segLayout.Enabled = (-not $b) -and (-not $wtg)
+    $segLayout.Enabled = (-not $b) -and (-not $wtg) -and (-not $empty)
+    $tgEmpty.Enabled = -not $b
+    $btnBrowse.Enabled = (-not $b) -and (-not $empty)
+    $fldImage.Enabled = -not $empty
     if ($wtg) { $segFS.SelectedIndex = 0 }
     $segFS.Enabled = (-not $b) -and (-not $wtg)
-    foreach ($c in $btnBrowse, $dropDevice, $btnRefresh, $tgHDD, $tgVHD, $segScheme, $fldLabel, $dropCluster, $tgQuick) { $c.Enabled = -not $b }
+    foreach ($c in $dropDevice, $btnRefresh, $tgHDD, $tgVHD, $segScheme, $fldLabel, $dropCluster, $tgQuick) { $c.Enabled = -not $b }
     $btnExtras.Text = T 'btnExtras' @($App.Extras).Count
     # Windows To Go has no boot menu: the list is kept, but not used
     if ((Get-Mode) -eq 'wtg') { $btnExtras.Text = T 'btnExtrasWtg' }
     $btnExtras.Enabled = (-not $b) -and (Test-XpAllowed)
     $btnIso.Enabled = -not $b
     Update-LayoutHint
-    $btnStart.Enabled = (-not $b) -and ($null -ne $App.Scan) -and ($dropDevice.SelectedIndex -ge 0) -and ($App.Devices.Count -gt 0)
+    $btnStart.Enabled = (-not $b) -and ($empty -or $null -ne $App.Scan) -and ($dropDevice.SelectedIndex -ge 0) -and ($App.Devices.Count -gt 0)
 }
 
 function Set-Status([string]$Text, $Color = $null) {
@@ -12601,7 +14457,7 @@ function Apply-Language {
     $btnAbout.Text = T 'btnAbout'
     $cardSrc.Title = T 'cardSource'; $cardOpt.Title = T 'cardOptions'
     $capImage.Text = T 'lblImage'; $btnBrowse.Text = T 'btnBrowse'; $capDevice.Text = T 'lblDevice'
-    $tgHDD.Text = T 'tgListHDD'; $tgVHD.Text = T 'tgListVHD'; $lblSafe.Text = T 'noteSafe'
+    $tgHDD.Text = T 'tgListHDD'; $tgVHD.Text = T 'tgListVHD'; $lblSafe.Text = T 'noteSafe'; $tgEmpty.Text = T 'tgEmpty'
     $capMode.Text = T 'lblMode'; $capLayout.Text = T 'lblLayout'; $capScheme.Text = T 'lblScheme'; $capFS.Text = T 'lblFS'
     $lblScheme.Text = T 'hintScheme'; $capLabel.Text = T 'lblLabel'; $capCluster.Text = T 'lblCluster'; $tgQuick.Text = T 'tgQuick'
     $segMode.SetOptions([string[]]@((T 'modeBoot'), (T 'modeWTG')))
@@ -13570,8 +15426,13 @@ function Start-IsoCreate {
 function Start-Create {
     if ($App.Busy) { return }
     $sc = $App.Scan
-    if (-not $sc) { [void](Show-Msg (T 'errNoImage') 'error'); return }
     $di = $dropDevice.SelectedIndex
+    if ($tgEmpty.Checked) {
+        if ($di -lt 0 -or $di -ge $App.Devices.Count) { [void](Show-Msg (T 'errNoDevice') 'error'); return }
+        Start-CreateEmpty $App.Devices[$di]
+        return
+    }
+    if (-not $sc) { [void](Show-Msg (T 'errNoImage') 'error'); return }
     if ($di -lt 0 -or $di -ge $App.Devices.Count) { [void](Show-Msg (T 'errNoDevice') 'error'); return }
     $dev  = $App.Devices[$di]
     $mode = Get-Mode
@@ -13677,6 +15538,30 @@ function Start-Create {
     Start-Worker $WorkerProcess $prm $OnProcessDone
 }
 
+# empty drive: the UEFI:NTFS layout (hidden UEFI:NTFS partition + empty NTFS/exFAT partition), nothing copied
+function Start-CreateEmpty($Dev) {
+    if ((Show-Msg (T 'warnErase' (Get-EraseText $Dev)) 'warn' 'OKCancel' (T 'btnContinue')) -ne 'OK') { return }
+    $fs = 'NTFS'; if ($segFS.SelectedIndex -eq 1) { $fs = 'exFAT' }
+    $label = $fldLabel.Text.Trim(); if (-not $label) { $label = 'WINBOOT' }
+    $maxLen = 32; if ($fs -eq 'exFAT') { $maxLen = 15 }
+    if ($label.Length -gt $maxLen) { $label = $label.Substring(0, $maxLen) }
+    $scheme = 'MBR'; if ($segScheme.SelectedIndex -eq 1) { $scheme = 'GPT' }
+    $prm = @{
+        Disk = $Dev.Number; Layout = 'uefintfs'; Kind = 'empty'; Scheme = $scheme; FS = $fs
+        Cluster = $ClusterVals[[math]::Max(0, $dropCluster.SelectedIndex)]; Label = $label; Quick = $tgQuick.Checked
+        ImagePath = $null; IsIso = $false; InstallRel = $null; Index = 0; ImageSize = 0
+        UnattendXml = $null; OfflineXml = $null; CustomXml = $null; AutoCmd = $false; AutoCmdB64 = $null; BootWimBypass = $false
+        UefiB64 = $UefiNtfsB64; UefiSha = $UefiNtfsSha256
+        Arch = $null; AppVersion = $AppVersion; Extras = $null; XpTimeout = 0; XpMainName = $null
+    }
+    Write-Log '------------------------------------------------------------'
+    Write-Log (T 'logDev' $Dev.Display)
+    Write-Log (T 'logMode' (T 'tgEmpty') (T 'layUefi') $scheme $fs $dropCluster.SelectedText $label $prm.Quick)
+    Set-Busy $true
+    Set-Status (T 'stPrepare')
+    Start-Worker $WorkerProcess $prm $OnProcessDone
+}
+
 $OnProcessDone = {
     $elapsed = ((Get-Date) - $App.JobStart).ToString('hh\:mm\:ss')
     Set-Busy $false
@@ -13752,6 +15637,14 @@ $tgHDD.add_CheckedChanged({ Set-Setting 'ListHDD' ([int]$tgHDD.Checked); if ($Fo
 $tgVHD.add_CheckedChanged({ Set-Setting 'ListVHD' ([int]$tgVHD.Checked); if ($Form.IsHandleCreated) { Refresh-Devices } })
 $segMode.add_Changed({ Update-Rules })
 $segLayout.add_Changed({ Update-Rules })
+$tgEmpty.add_CheckedChanged({
+    if ($tgEmpty.Checked -and -not $fldLabel.Text.Trim()) { $fldLabel.Text = 'WINBOOT' }
+    if (-not $App.Busy) {
+        if ($tgEmpty.Checked -or -not $App.Scan) { Set-Status (T 'ready') ([W10SD.Theme]::Ok) }
+        else { Set-Status (T 'scanOk' ([IO.Path]::GetFileName([string]$App.ImagePath))) ([W10SD.Theme]::Ok) }
+    }
+    Update-ImageInfo; Update-Rules
+})
 $btnStart.Add_Click({ Start-Create })
 $btnClose.Add_Click({ if ($App.Busy) { [void](Request-Cancel) } else { $Form.Close() } })
 $btnLang.Add_Click({ $LangMenu.Show($btnLang, (New-Object System.Drawing.Point(0, ($btnLang.Height + (P 2))))) })
