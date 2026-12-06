@@ -5,6 +5,19 @@
 
 ## Sürüm geçmişi
 
+### v2.1
+
+#### Yeni özellikler
+
+- **Boş UEFI:NTFS sürücü:** İmaj seçmeden yalnızca önyükleme altyapısı hazırlanır: gizli UEFI:NTFS bölümü ve boş bir NTFS (ya da exFAT) bölümü. Kendi dosyalarınızı ve araçlarınızı sonradan kopyalarsınız. MBR seçildiğinde `\bootmgr` dosyasını yükleyen BIOS önyükleme kodu da yazılır ve günlükte denetlenir; böylece `bootmgr` kopyalandığında sürücü BIOS'ta da açılır.
+- **Yeni diller:** Almanca, Fransızca, İspanyolca, Felemenkçe, Rusça ve Ukraynaca.
+
+#### Düzeltmeler
+
+- Bazı dillerde başlık, alt başlık ve açıklama metinlerinin alanına sığmayıp kesilmesi düzeltildi.
+- İtalyancada iptal sorusundaki satır sonu düzeltildi ([garf02](https://github.com/garf02) ile birlikte).
+- Korece çevirilerde terim birliği sağlandı ve metinler netleştirildi ([VenusGirl](https://github.com/VenusGirl)).
+
 ### v2.0
 
 #### Yeni özellikler
@@ -45,6 +58,19 @@
 <summary><b>🇬🇧 English</b></summary>
 
 ## Version history
+
+### v2.1
+
+#### New features
+
+- **Empty UEFI:NTFS drive:** prepares only the boot structure, without an image: the hidden UEFI:NTFS partition and an empty NTFS (or exFAT) partition. You copy your own files and tools afterwards. With MBR, BIOS boot code that loads `\bootmgr` is written too and checked in the log, so the drive also boots on BIOS once `bootmgr` is copied there.
+- **New languages:** German, French, Spanish, Dutch, Russian and Ukrainian.
+
+#### Fixes
+
+- Titles, subtitles and hints that were cut off in some languages now fit.
+- The line break in the Italian cancel question was fixed (together with [garf02](https://github.com/garf02)).
+- Korean translations: consistent terms and clearer messages ([VenusGirl](https://github.com/VenusGirl)).
 
 ### v2.0
 

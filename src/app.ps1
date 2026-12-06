@@ -10,7 +10,7 @@
 #         (src\app.ps1, src\ui.cs, src\lang\*.ini, src\data\). It is UTF-8 (the launcher above reads it as UTF-8).
 
 $AppName    = 'WinBoot Studio'
-$AppVersion = '2.0'
+$AppVersion = '2.1'
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
@@ -119,7 +119,7 @@ try {
     [void][System.Windows.Forms.MessageBox]::Show(((T 'uiFail') + "`n`n" + $_.Exception.Message), $AppName, 'OK', 'Error')
     exit
 }
-[W10SD.Theme]::Init(800, 650)
+[W10SD.Theme]::Init(800, 682)
 # light or dark colours (the sun / moon button of the main window)
 if ([string](Get-Setting 'Theme' 'dark') -eq 'light') { [W10SD.Theme]::SetPalette($true) }
 #endregion
@@ -426,6 +426,32 @@ $WorkerProcess = {
         return , $img
     }
 
+    # BIOS boot of an empty drive: Windows wrote the MBR boot code (diskpart convert mbr) and the NTFS/exFAT boot code that
+    # loads \bootmgr (Format-Volume); the main partition is the active one. Checked here, so the log tells whether the drive
+    # will start bootmgr on BIOS once the user copies it there. GPT drives start on UEFI only.
+    function Test-BiosBoot([int]$Disk, $Part) {
+        if ($Prm.Scheme -ne 'MBR') { Log (T 'logBiosGpt'); return }
+        try {
+            $mbr = [W10SD.RawDisk]::Read($Disk, 0, 512)
+            $code = $false; for ($i = 0; $i -lt 440; $i++) { if ($mbr[$i] -ne 0) { $code = $true; break } }
+            $off = [long](Get-Partition -DiskNumber $Disk -PartitionNumber $Part.PartitionNumber).Offset
+            $active = $false
+            for ($k = 0; $k -lt 4; $k++) {
+                $e = 0x1BE + 16 * $k
+                if ([long][BitConverter]::ToUInt32($mbr, $e + 8) * 512 -eq $off) { $active = $mbr[$e] -eq 0x80 }
+            }
+            $vbr = [W10SD.RawDisk]::Read($Disk, $off, 8192)
+            $a = [Text.Encoding]::ASCII.GetString($vbr); $u = [Text.Encoding]::Unicode.GetString($vbr) + [Text.Encoding]::Unicode.GetString($vbr, 1, $vbr.Length - 1)
+            $pbr = ($a.Contains('BOOTMGR') -or $u.Contains('BOOTMGR'))
+            if ($code -and $active -and $pbr) { Log (T 'logBiosOk' $Prm.FS) }
+            else {
+                $miss = @(); if (-not $code) { $miss += 'MBR' }; if (-not $active) { $miss += 'active' }; if (-not $pbr) { $miss += "$($Prm.FS) boot code" }
+                Log (T 'logBiosNone' ($miss -join ', '))
+                $sync.DoneWarn = $true
+            }
+        } catch { Log (T 'logBiosNone' $_.Exception.Message) }
+    }
+
     function Format-Main([string]$Letter, [string]$Label) {
         $fv = @{ DriveLetter = $Letter; FileSystem = $Prm.FS; NewFileSystemLabel = $Label; Force = $true; Confirm = $false }
         if ($Prm.Cluster -gt 0) { $fv.AllocationUnitSize = $Prm.Cluster }
@@ -695,16 +721,23 @@ $WorkerProcess = {
     try {
         $D = [int]$Prm.Disk
         Set-Step (T 'stPrepare')
-        $src  = Mount-Source $Prm.ImagePath $Prm.IsIso
-        $root = $src.Root
-        $rootLen = $root.TrimEnd('\').Length + 1
-        $diskSize = [double](Get-Disk -Number $D).Size
         $layout = $Prm.Layout            # dual | uefintfs | wtg
-        $kind   = $Prm.Kind              # windows | winpe | wimonly
+        $kind   = $Prm.Kind              # windows | winpe | wimonly | empty
+        # empty: UEFI:NTFS layout with nothing copied; the user fills the NTFS partition later
+        $root = $null; $rootLen = 0
+        if ($kind -ne 'empty') {
+            $src  = Mount-Source $Prm.ImagePath $Prm.IsIso
+            $root = $src.Root
+            $rootLen = $root.TrimEnd('\').Length + 1
+        }
+        $diskSize = [double](Get-Disk -Number $D).Size
 
         # --- what goes where, and how much room it needs
         $all = @(); $fatFiles = @(); $mainFiles = @(); $fatSize = [uint64]0
-        if ($layout -eq 'wtg') {
+        if ($kind -eq 'empty') {
+            Log (T 'logEmpty')
+            $need = 256MB
+        } elseif ($layout -eq 'wtg') {
             $fatSize = [uint64]350MB
             $need = $fatSize + [double]$Prm.ImageSize + 2GB
         } else {
@@ -915,7 +948,11 @@ $WorkerProcess = {
         Log "FAT32=$boot  MAIN=$main"
         Check-Cancel
 
-        if ($layout -ne 'wtg') {
+        if ($kind -eq 'empty') {
+            Set-Step (T 'stFinal') 100
+            Test-BiosBoot $D $mp
+            $sync.DoneText = T 'stDoneEmpty' $main
+        } elseif ($layout -ne 'wtg') {
             # --- copy the image
             $jobs = New-Object System.Collections.Generic.List[object]
             foreach ($set in @(@($boot, $fatFiles), @($main, $mainFiles))) {
@@ -1015,7 +1052,8 @@ $WorkerProcess = {
                                            'set id=c12a7328-f81f-11d2-ba4b-00a0c93ec93b override', 'exit')
             }
         }
-        Write-WbsId $main $bp $mp $layout $kind
+        # an empty drive gets no \WinBoot\WinBoot.id: its content is the user's, USB -> ISO does not take it
+        if ($kind -ne 'empty') { Write-WbsId $main $bp $mp $layout $kind }
         $sync.Result = 'ok'
     } catch {
         if ($sync.Cancel -or $_.Exception.Message -eq 'WTG_CANCELLED') {
@@ -1335,7 +1373,7 @@ $Form = New-Object W10SD.AppForm
 $Form.Title = 'WinBoot Studio'
 $Form.MinimizeBox = $true
 $Form.SubtitleRight = 516
-$Form.SetDesignSize(800, 650)
+$Form.SetDesignSize(800, 682)
 
 $btnLang  = New-Ctl 'FlatButton' $Form 526 24 104 34
 $btnAbout = New-Ctl 'FlatButton' $Form 636 24 104 34
@@ -1346,49 +1384,51 @@ function Set-ThemeGlyph { $btnTheme.Text = if ([W10SD.Theme]::Light) { [string][
 Set-ThemeGlyph
 
 # --- card: source and target
-$cardSrc = New-Ctl 'Card' $Form 20 84 380 392
+$cardSrc = New-Ctl 'Card' $Form 20 84 380 424
 $capImage   = New-Caption $cardSrc 18 46 344
 $fldImage   = New-Ctl 'Field' $cardSrc 18 66 236 34
 $fldImage.ReadOnly = $true
 $btnBrowse  = New-Ctl 'FlatButton' $cardSrc 262 66 100 34
 $lblInfo    = New-Text $cardSrc 18 106 344 40 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capDevice  = New-Caption $cardSrc 18 152 344
-$dropDevice = New-Ctl 'DropField' $cardSrc 18 172 296 34
-$btnRefresh = New-Ctl 'FlatButton' $cardSrc 322 172 40 34
+# empty drive: the UEFI:NTFS layout with nothing copied, for the user's own files
+$tgEmpty    = New-Ctl 'Toggle' $cardSrc 18 148 344 26
+$capDevice  = New-Caption $cardSrc 18 184 344
+$dropDevice = New-Ctl 'DropField' $cardSrc 18 204 296 34
+$btnRefresh = New-Ctl 'FlatButton' $cardSrc 322 204 40 34
 $btnRefresh.Font = [W10SD.Theme]::Icon
 $btnRefresh.Text = [string][char]0xE72C
-$lblDevInfo = New-Text $cardSrc 18 210 344 38([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$tgHDD      = New-Ctl 'Toggle' $cardSrc 18 252 344 26
-$tgVHD      = New-Ctl 'Toggle' $cardSrc 18 284 344 26
+$lblDevInfo = New-Text $cardSrc 18 242 344 38 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$tgHDD      = New-Ctl 'Toggle' $cardSrc 18 284 344 26
+$tgVHD      = New-Ctl 'Toggle' $cardSrc 18 316 344 26
 $tgHDD.Checked = [bool][int](Get-Setting 'ListHDD' 0)
 $tgVHD.Checked = [bool][int](Get-Setting 'ListVHD' 0)
-$btnExtras  = New-Ctl 'FlatButton' $cardSrc 18 318 344 32
-$lblSafe    = New-Text $cardSrc 18 358 344 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$btnExtras  = New-Ctl 'FlatButton' $cardSrc 18 350 344 32
+$lblSafe    = New-Text $cardSrc 18 390 344 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 
 # --- card: options
-$cardOpt = New-Ctl 'Card' $Form 412 84 368 392
+$cardOpt = New-Ctl 'Card' $Form 412 84 368 424
 $capMode     = New-Caption $cardOpt 18 46 332
 $segMode     = New-Ctl 'Segmented' $cardOpt 18 66 332 34
-$capLayout   = New-Caption $cardOpt 18 108 332
-$segLayout   = New-Ctl 'Segmented' $cardOpt 18 128 332 34
-$lblLayout   = New-Text $cardOpt 18 166 332 36 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capScheme   = New-Caption $cardOpt 18 206 158
-$capFS       = New-Caption $cardOpt 192 206 158
-$segScheme   = New-Ctl 'Segmented' $cardOpt 18 226 158 34
-$segFS       = New-Ctl 'Segmented' $cardOpt 192 226 158 34
+$capLayout   = New-Caption $cardOpt 18 116 332
+$segLayout   = New-Ctl 'Segmented' $cardOpt 18 136 332 34
+$lblLayout   = New-Text $cardOpt 18 174 332 36 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$capScheme   = New-Caption $cardOpt 18 222 158
+$capFS       = New-Caption $cardOpt 192 222 158
+$segScheme   = New-Ctl 'Segmented' $cardOpt 18 242 158 34
+$segFS       = New-Ctl 'Segmented' $cardOpt 192 242 158 34
 $segScheme.SetOptions([string[]]@('MBR', 'GPT'))
 $segFS.SetOptions([string[]]@('NTFS', 'exFAT'))
-$lblScheme   = New-Text $cardOpt 18 264 332 18 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
-$capLabel    = New-Caption $cardOpt 18 290 158
-$capCluster  = New-Caption $cardOpt 192 290 158
-$fldLabel    = New-Ctl 'Field' $cardOpt 18 310 158 34
+$lblScheme   = New-Text $cardOpt 18 280 332 18 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
+$capLabel    = New-Caption $cardOpt 18 314 158
+$capCluster  = New-Caption $cardOpt 192 314 158
+$fldLabel    = New-Ctl 'Field' $cardOpt 18 334 158 34
 $fldLabel.MaxLength = 32
-$dropCluster = New-Ctl 'DropField' $cardOpt 192 310 158 34
-$tgQuick     = New-Ctl 'Toggle' $cardOpt 18 354 332 26
+$dropCluster = New-Ctl 'DropField' $cardOpt 192 334 158 34
+$tgQuick     = New-Ctl 'Toggle' $cardOpt 18 386 332 26
 $tgQuick.Checked = $true
 
 # --- card: status
-$cardStat  = New-Ctl 'Card' $Form 20 488 760 94
+$cardStat  = New-Ctl 'Card' $Form 20 520 760 94
 $lblStatus = New-Text $cardStat 18 14 520 24 ([W10SD.Theme]::Bold) ([W10SD.Theme]::Text)
 $lblTime   = New-Text $cardStat 540 14 202 24 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 $lblTime.TextAlign = 'MiddleRight'
@@ -1396,10 +1436,10 @@ $bar       = New-Ctl 'GlowBar' $cardStat 18 46 724 10
 $lblDetail = New-Text $cardStat 18 62 724 20 ([W10SD.Theme]::Small) ([W10SD.Theme]::Dim)
 
 # --- bottom buttons
-$btnLog   = New-Ctl 'FlatButton' $Form 20 596 120 38
-$btnIso   = New-Ctl 'FlatButton' $Form 148 596 160 38
-$btnClose = New-Ctl 'FlatButton' $Form 530 596 120 38
-$btnStart = New-Ctl 'FlatButton' $Form 660 596 120 38
+$btnLog   = New-Ctl 'FlatButton' $Form 20 628 120 38
+$btnIso   = New-Ctl 'FlatButton' $Form 148 628 160 38
+$btnClose = New-Ctl 'FlatButton' $Form 530 628 120 38
+$btnStart = New-Ctl 'FlatButton' $Form 660 628 120 38
 $btnStart.Primary = $true
 $btnStart.Enabled = $false
 
@@ -1450,7 +1490,7 @@ function Get-Mode { if ($segMode.SelectedIndex -eq 1) { return 'wtg' } return 's
 # extra WinPE ISOs can be added when the main image starts with the Windows Boot Manager (it has a BCD store)
 function Test-XpAllowed {
     $sc = $App.Scan
-    return [bool]($sc -and (Get-Mode) -eq 'setup' -and $sc.Kind -in 'windows', 'winpe' -and ($sc.HasBcdBios -or $sc.HasBcdUefi))
+    return [bool]($sc -and -not $tgEmpty.Checked -and (Get-Mode) -eq 'setup' -and $sc.Kind -in 'windows', 'winpe' -and ($sc.HasBcdBios -or $sc.HasBcdUefi))
 }
 function Get-ActiveExtras { if (Test-XpAllowed) { return @($App.Extras) } return @() }
 
@@ -1472,6 +1512,7 @@ function Test-DualPossible {
 
 # dual | uefintfs | wtg
 function Get-EffectiveLayout {
+    if ($tgEmpty.Checked) { return 'uefintfs' }
     if ((Get-Mode) -eq 'wtg') { return 'wtg' }
     switch ($segLayout.SelectedIndex) {
         1 { return 'dual' }
@@ -1485,6 +1526,7 @@ function Update-LayoutHint {
     $eff = Get-EffectiveLayout
     $kind = $null; if ($App.Scan) { $kind = $App.Scan.Kind }
     $lblLayout.ForeColor = [W10SD.Theme]::Dim
+    if ($tgEmpty.Checked) { $lblLayout.Text = T 'hintEmpty'; return }
     switch ($eff) {
         'wtg'      { $txt = T 'hintWtg' }
         'uefintfs' { $txt = T 'hintUefi' }
@@ -1504,6 +1546,7 @@ function Update-LayoutHint {
 function Update-ImageInfo {
     $sc = $App.Scan
     $lblInfo.ForeColor = [W10SD.Theme]::Dim
+    if ($tgEmpty.Checked) { $lblInfo.Text = T 'infoEmpty'; return }
     if (-not $sc) { $fldImage.Text = ''; $lblInfo.Text = T 'imgPlaceholder'; return }
     switch ($sc.Kind) {
         'windows' { $lblInfo.Text = T 'infoWindows' $sc.Arch $sc.Editions.Count (Format-Size $sc.TotalSize) }
@@ -1531,21 +1574,27 @@ function Get-EraseText($Dev) {
 function Update-Rules {
     $b = $App.Busy
     $kind = $null; if ($App.Scan) { $kind = $App.Scan.Kind }
+    $empty = $tgEmpty.Checked
+    # empty drive: no image, bootable disk mode, UEFI:NTFS layout
+    if ($empty) { $kind = 'empty'; $segMode.SelectedIndex = 0; $segLayout.SelectedIndex = 2 }
     if ($kind -eq 'winpe') { $segMode.SelectedIndex = 0 }
     if ($kind -eq 'wimonly') { $segMode.SelectedIndex = 1 }
-    $segMode.Enabled = (-not $b) -and ($kind -ne 'winpe') -and ($kind -ne 'wimonly')
+    $segMode.Enabled = (-not $b) -and ($kind -notin 'winpe', 'wimonly', 'empty')
     $wtg = (Get-Mode) -eq 'wtg'
-    $segLayout.Enabled = (-not $b) -and (-not $wtg)
+    $segLayout.Enabled = (-not $b) -and (-not $wtg) -and (-not $empty)
+    $tgEmpty.Enabled = -not $b
+    $btnBrowse.Enabled = (-not $b) -and (-not $empty)
+    $fldImage.Enabled = -not $empty
     if ($wtg) { $segFS.SelectedIndex = 0 }
     $segFS.Enabled = (-not $b) -and (-not $wtg)
-    foreach ($c in $btnBrowse, $dropDevice, $btnRefresh, $tgHDD, $tgVHD, $segScheme, $fldLabel, $dropCluster, $tgQuick) { $c.Enabled = -not $b }
+    foreach ($c in $dropDevice, $btnRefresh, $tgHDD, $tgVHD, $segScheme, $fldLabel, $dropCluster, $tgQuick) { $c.Enabled = -not $b }
     $btnExtras.Text = T 'btnExtras' @($App.Extras).Count
     # Windows To Go has no boot menu: the list is kept, but not used
     if ((Get-Mode) -eq 'wtg') { $btnExtras.Text = T 'btnExtrasWtg' }
     $btnExtras.Enabled = (-not $b) -and (Test-XpAllowed)
     $btnIso.Enabled = -not $b
     Update-LayoutHint
-    $btnStart.Enabled = (-not $b) -and ($null -ne $App.Scan) -and ($dropDevice.SelectedIndex -ge 0) -and ($App.Devices.Count -gt 0)
+    $btnStart.Enabled = (-not $b) -and ($empty -or $null -ne $App.Scan) -and ($dropDevice.SelectedIndex -ge 0) -and ($App.Devices.Count -gt 0)
 }
 
 function Set-Status([string]$Text, $Color = $null) {
@@ -1604,7 +1653,7 @@ function Apply-Language {
     $btnAbout.Text = T 'btnAbout'
     $cardSrc.Title = T 'cardSource'; $cardOpt.Title = T 'cardOptions'
     $capImage.Text = T 'lblImage'; $btnBrowse.Text = T 'btnBrowse'; $capDevice.Text = T 'lblDevice'
-    $tgHDD.Text = T 'tgListHDD'; $tgVHD.Text = T 'tgListVHD'; $lblSafe.Text = T 'noteSafe'
+    $tgHDD.Text = T 'tgListHDD'; $tgVHD.Text = T 'tgListVHD'; $lblSafe.Text = T 'noteSafe'; $tgEmpty.Text = T 'tgEmpty'
     $capMode.Text = T 'lblMode'; $capLayout.Text = T 'lblLayout'; $capScheme.Text = T 'lblScheme'; $capFS.Text = T 'lblFS'
     $lblScheme.Text = T 'hintScheme'; $capLabel.Text = T 'lblLabel'; $capCluster.Text = T 'lblCluster'; $tgQuick.Text = T 'tgQuick'
     $segMode.SetOptions([string[]]@((T 'modeBoot'), (T 'modeWTG')))
@@ -2573,8 +2622,13 @@ function Start-IsoCreate {
 function Start-Create {
     if ($App.Busy) { return }
     $sc = $App.Scan
-    if (-not $sc) { [void](Show-Msg (T 'errNoImage') 'error'); return }
     $di = $dropDevice.SelectedIndex
+    if ($tgEmpty.Checked) {
+        if ($di -lt 0 -or $di -ge $App.Devices.Count) { [void](Show-Msg (T 'errNoDevice') 'error'); return }
+        Start-CreateEmpty $App.Devices[$di]
+        return
+    }
+    if (-not $sc) { [void](Show-Msg (T 'errNoImage') 'error'); return }
     if ($di -lt 0 -or $di -ge $App.Devices.Count) { [void](Show-Msg (T 'errNoDevice') 'error'); return }
     $dev  = $App.Devices[$di]
     $mode = Get-Mode
@@ -2680,6 +2734,30 @@ function Start-Create {
     Start-Worker $WorkerProcess $prm $OnProcessDone
 }
 
+# empty drive: the UEFI:NTFS layout (hidden UEFI:NTFS partition + empty NTFS/exFAT partition), nothing copied
+function Start-CreateEmpty($Dev) {
+    if ((Show-Msg (T 'warnErase' (Get-EraseText $Dev)) 'warn' 'OKCancel' (T 'btnContinue')) -ne 'OK') { return }
+    $fs = 'NTFS'; if ($segFS.SelectedIndex -eq 1) { $fs = 'exFAT' }
+    $label = $fldLabel.Text.Trim(); if (-not $label) { $label = 'WINBOOT' }
+    $maxLen = 32; if ($fs -eq 'exFAT') { $maxLen = 15 }
+    if ($label.Length -gt $maxLen) { $label = $label.Substring(0, $maxLen) }
+    $scheme = 'MBR'; if ($segScheme.SelectedIndex -eq 1) { $scheme = 'GPT' }
+    $prm = @{
+        Disk = $Dev.Number; Layout = 'uefintfs'; Kind = 'empty'; Scheme = $scheme; FS = $fs
+        Cluster = $ClusterVals[[math]::Max(0, $dropCluster.SelectedIndex)]; Label = $label; Quick = $tgQuick.Checked
+        ImagePath = $null; IsIso = $false; InstallRel = $null; Index = 0; ImageSize = 0
+        UnattendXml = $null; OfflineXml = $null; CustomXml = $null; AutoCmd = $false; AutoCmdB64 = $null; BootWimBypass = $false
+        UefiB64 = $UefiNtfsB64; UefiSha = $UefiNtfsSha256
+        Arch = $null; AppVersion = $AppVersion; Extras = $null; XpTimeout = 0; XpMainName = $null
+    }
+    Write-Log '------------------------------------------------------------'
+    Write-Log (T 'logDev' $Dev.Display)
+    Write-Log (T 'logMode' (T 'tgEmpty') (T 'layUefi') $scheme $fs $dropCluster.SelectedText $label $prm.Quick)
+    Set-Busy $true
+    Set-Status (T 'stPrepare')
+    Start-Worker $WorkerProcess $prm $OnProcessDone
+}
+
 $OnProcessDone = {
     $elapsed = ((Get-Date) - $App.JobStart).ToString('hh\:mm\:ss')
     Set-Busy $false
@@ -2755,6 +2833,14 @@ $tgHDD.add_CheckedChanged({ Set-Setting 'ListHDD' ([int]$tgHDD.Checked); if ($Fo
 $tgVHD.add_CheckedChanged({ Set-Setting 'ListVHD' ([int]$tgVHD.Checked); if ($Form.IsHandleCreated) { Refresh-Devices } })
 $segMode.add_Changed({ Update-Rules })
 $segLayout.add_Changed({ Update-Rules })
+$tgEmpty.add_CheckedChanged({
+    if ($tgEmpty.Checked -and -not $fldLabel.Text.Trim()) { $fldLabel.Text = 'WINBOOT' }
+    if (-not $App.Busy) {
+        if ($tgEmpty.Checked -or -not $App.Scan) { Set-Status (T 'ready') ([W10SD.Theme]::Ok) }
+        else { Set-Status (T 'scanOk' ([IO.Path]::GetFileName([string]$App.ImagePath))) ([W10SD.Theme]::Ok) }
+    }
+    Update-ImageInfo; Update-Rules
+})
 $btnStart.Add_Click({ Start-Create })
 $btnClose.Add_Click({ if ($App.Busy) { [void](Request-Cancel) } else { $Form.Close() } })
 $btnLang.Add_Click({ $LangMenu.Show($btnLang, (New-Object System.Drawing.Point(0, ($btnLang.Height + (P 2))))) })

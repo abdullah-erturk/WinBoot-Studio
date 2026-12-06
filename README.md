@@ -2,7 +2,7 @@
 
 # WinBoot Studio
 
-![Version](https://img.shields.io/badge/version-2.0-6366F1?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.1-6366F1?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -22,7 +22,7 @@
 
 ## Download Link / İndirme Bağlantısı:
 
-[![Release](https://img.shields.io/badge/Release-v2.0-6366F1.svg?style=flat)](https://github.com/abdullah-erturk/WinBoot-Studio/archive/refs/heads/main.zip)
+[![Release](https://img.shields.io/badge/Release-v2.1-6366F1.svg?style=flat)](https://github.com/abdullah-erturk/WinBoot-Studio/archive/refs/heads/main.zip)
 
 > v1 dosyaları [`v1`](v1) klasöründedir. / The v1 files are in the [`v1`](v1) folder.
 
@@ -52,6 +52,9 @@ WinBoot Studio, Windows kurulum ISO'larını, WinPE / kurtarma ISO'larını ve t
   | **UEFI:NTFS** | Diskin sonunda küçük gizli bir UEFI:NTFS bölümü açılır, ISO'nun tamamı NTFS bölüme kopyalanır. 4 GB ve üstü dosya içeren imajlar için gereklidir. Rufus'tan farklı olarak ISO da otomatik yazılır. |
 
 - **MBR veya GPT:** MBR hem BIOS hem UEFI'de, GPT yalnızca UEFI'de açılır.
+- **Boş UEFI:NTFS sürücü:** İmaj seçmeden yalnızca önyükleme altyapısı hazırlanır: gizli UEFI:NTFS bölümü ve boş bir NTFS (ya da exFAT) bölümü. Kendi dosyalarınızı, önyükleme ortamlarınızı ve araçlarınızı sonradan bu bölüme kopyalarsınız. UEFI:NTFS, NTFS bölümündeki `\efi\boot\bootx64.efi` dosyasını başlatır. MBR seçildiğinde bölüm etkin yapılır ve `\bootmgr` dosyasını yükleyen BIOS önyükleme kodu da yazılır, böylece `bootmgr` kopyalandığında sürücü BIOS'ta da açılır.
+
+  ![Boş UEFI:NTFS sürücü](images/tr_empty.png)
 - **Windows To Go:** Windows doğrudan USB'ye kurulur ve USB'den çalışır. Birden fazla sürüm varsa sürüm seçilir.
 - **Windows kurulum seçenekleri:**
   - Windows 11 TPM 2.0, Güvenli Önyükleme ve RAM gereksinimlerini kaldırma. Anahtarlar hem `boot.wim` içindeki kayıt defterine (DISM ile) hem de `AutoUnattend.xml` dosyasına yazılır. Yerinde yükseltme için `auto.cmd` eklenir.
@@ -83,12 +86,12 @@ WinBoot Studio, Windows kurulum ISO'larını, WinPE / kurtarma ISO'larını ve t
 - **Açık ve koyu tema:** Sağ üstteki güneş / ay simgesiyle tema değiştirilir; seçim bir sonraki açılışta da kullanılır.
 
   ![Açık tema](images/tr_main_light.png)
-- **Çoklu dil:** Türkçe, İngilizce, İtalyanca ve Korece hazır; yeni diller kolayca eklenebilir (aşağıya bakın).
+- **Çoklu dil:** Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Felemenkçe, Rusça, Ukraynaca ve Korece hazır; yeni diller kolayca eklenebilir (aşağıya bakın).
 
 ## Kullanım
 
 1. USB belleği takın ve `WinBoot-Studio.bat` dosyasını çalıştırın.
-2. **Gözat...** ile ISO'yu (ya da `install.wim` / `install.esd`) seçin.
+2. **Gözat...** ile ISO'yu (ya da `install.wim` / `install.esd`) seçin. Ya da imaj seçmeden **Boş UEFI:NTFS sürücü (imaj olmadan)** seçeneğini açın.
 3. **Hedef aygıt** listesinden USB'yi seçin. USB sabit diskler ve VHD/VHDX diskler ilgili anahtar açılınca listelenir.
 4. **Mod**, **Bölüm yapısı**, **Bölüm düzeni** ve diğer seçenekleri belirleyin. Emin değilseniz Otomatik ve MBR uygundur.
 5. İsterseniz **Ek ISO'lar (WinPE / Windows)** ile aynı USB'ye başka ISO'lar ekleyin.
@@ -105,6 +108,7 @@ Aşağıdaki özelliklerin v3 sürümünde eklenmesi planlanıyor:
 - **Sürücü ekleme:** Kurulumun diski göremediği yeni bilgisayarlar için (Intel RST / VMD, NVMe vb.) sürücüler `boot.wim` ve isteğe bağlı olarak `install.wim` içine eklenebilecek.
 - **Sürücüyü normale döndürme:** WinBoot Studio ile hazırlanmış bir USB, tek bölümlü normal bir belleğe çevrilebilecek.
 - **Sürükle-bırak:** ISO dosyaları pencereye sürüklenerek seçilebilecek.
+- **Klasörden kaynak:** ISO ya da WIM yerine açılmış bir klasör (ör. kendi klasör yapısı, önyükleyici dosyaları, ayarları ve önyükleme zinciriyle birlikte Sergei Strelec) hem ana imaj hem de ek kaynak olarak eklenebilecek. Değiştirilmiş ya da özelleştirilmiş önyükleme ortamları için kullanışlı olacak.
 - **AutoUnattend.xml oluşturucu:** Bilgisayar adı, kullanıcı hesapları, dil ve bölge, disk bölümleme ve kurulum sonrası komutlar gibi ayarlarla kendi `AutoUnattend.xml` dosyanızı uygulama içinden oluşturabileceksiniz.
 
 Sürüm geçmişi için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
@@ -142,7 +146,7 @@ Derleme betiği şunları denetler: eksik çeviriler (İngilizce kullanılır ve
 
 ### Yeni dil eklemek
 
-1. `src\lang\en.ini` dosyasını `de.ini`, `fr.ini`, `pt-br.ini` gibi bir dil koduyla kopyalayın.
+1. `src\lang\en.ini` dosyasını `pl.ini`, `pt-br.ini` gibi bir dil koduyla kopyalayın.
 2. Yalnızca `=` işaretinden sonraki değerleri çevirin; `langName` değerine dilin adını yazın.
 3. Derlemeyi çalıştırın. Yeni dil, dil menüsüne kendiliğinden eklenir; Windows'un görüntüleme dili o dilse program açılışta onu seçer.
 
@@ -183,6 +187,9 @@ WinBoot Studio is a single-file tool that writes Windows Setup ISOs, WinPE / res
   | **UEFI:NTFS** | A small hidden UEFI:NTFS partition at the end of the drive, the whole ISO is copied to NTFS. Needed for images with files of 4 GB or more. Unlike Rufus, the ISO is written automatically too. |
 
 - **MBR or GPT:** MBR boots on BIOS and UEFI, GPT on UEFI only.
+- **Empty UEFI:NTFS drive:** prepares only the boot structure, without an image: the hidden UEFI:NTFS partition and an empty NTFS (or exFAT) partition. You copy your own files, boot environments and tools to it afterwards. UEFI:NTFS starts `\efi\boot\bootx64.efi` on the NTFS partition. With MBR the partition is made active and BIOS boot code that loads `\bootmgr` is written too, so the drive also boots on BIOS once `bootmgr` is copied there.
+
+  ![Empty UEFI:NTFS drive](images/en_empty.png)
 - **Windows To Go:** Windows is installed straight to the USB drive and runs from it. When the image has several editions, you choose one.
 - **Windows setup options:**
   - Remove the Windows 11 TPM 2.0, Secure Boot and RAM requirements. The keys are written both into the registry inside `boot.wim` (with DISM) and into `AutoUnattend.xml`. `auto.cmd` is added for in-place upgrades.
@@ -214,12 +221,12 @@ WinBoot Studio is a single-file tool that writes Windows Setup ISOs, WinPE / res
 - **Light and dark theme:** switch with the sun / moon icon at the top right; the choice is kept for the next start.
 
   ![Light theme](images/en_main_light.png)
-- **Multilingual:** English, Turkish, Italian and Korean included; new languages are easy to add (see below).
+- **Multilingual:** English, Turkish, German, French, Spanish, Italian, Dutch, Russian, Ukrainian and Korean included; new languages are easy to add (see below).
 
 ## Usage
 
 1. Plug in the USB drive and run `WinBoot-Studio.bat`.
-2. Click **Browse...** and choose the ISO (or `install.wim` / `install.esd`).
+2. Click **Browse...** and choose the ISO (or `install.wim` / `install.esd`). Or turn on **Empty UEFI:NTFS drive (no image)** instead.
 3. Select the USB drive under **Target device**. USB hard drives and VHD/VHDX disks are listed when the matching switch is on.
 4. Choose **Mode**, **Partition layout**, **Partition scheme** and the other options. If unsure, Automatic and MBR are fine.
 5. Optionally, add more ISOs to the same USB drive with **Extra ISOs (WinPE / Windows)**.
@@ -236,6 +243,7 @@ The following features are planned for v3:
 - **Driver injection:** for new PCs where Windows Setup can not see the disk (Intel RST / VMD, NVMe, ...), drivers can be added to `boot.wim` and optionally to `install.wim`.
 - **Restore the drive:** a USB drive made with WinBoot Studio can be turned back into a normal single-partition drive.
 - **Drag and drop:** ISO files can be chosen by dropping them on the window.
+- **Folder sources:** an extracted folder (e.g. Sergei Strelec with its own folder structure, boot loader files, configuration and boot chain) can be added instead of an ISO or WIM, both as the main image and as an extra source. Useful for modified or customized boot environments.
 - **AutoUnattend.xml builder:** create your own `AutoUnattend.xml` inside the app, with settings such as computer name, user accounts, language and region, disk partitioning and post-install commands.
 
 See [CHANGELOG.md](CHANGELOG.md) for the version history.
@@ -273,7 +281,7 @@ The build checks for missing translations (English is used and they are listed),
 
 ### Adding a language
 
-1. Copy `src\lang\en.ini` to a file named after the language code, such as `de.ini`, `fr.ini` or `pt-br.ini`.
+1. Copy `src\lang\en.ini` to a file named after the language code, such as `pl.ini` or `pt-br.ini`.
 2. Translate only the values after `=`; put the name of the language in `langName`.
 3. Run the build. The new language appears in the language menu by itself, and it is selected at start-up when it matches the Windows display language.
 
