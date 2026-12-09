@@ -2,7 +2,7 @@
 
 # WinBoot Studio
 
-![Version](https://img.shields.io/badge/version-2.1-6366F1?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.0-6366F1?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -22,9 +22,9 @@
 
 ## Download Link / İndirme Bağlantısı:
 
-[![Release](https://img.shields.io/badge/Release-v2.1-6366F1.svg?style=flat)](https://github.com/abdullah-erturk/WinBoot-Studio/archive/refs/heads/main.zip)
+[![Release](https://img.shields.io/badge/Release-v3.0-6366F1.svg?style=flat)](https://github.com/abdullah-erturk/WinBoot-Studio/archive/refs/heads/main.zip)
 
-> v1 dosyaları [`v1`](v1) klasöründedir. / The v1 files are in the [`v1`](v1) folder.
+> v1 ve v2 dosyaları [`(old)`](old) klasöründedir. / The v1 and v2 files are in the [`(old)`]((old)) folder.
 
 <details>
 <summary><b>🇹🇷 Türkçe</b></summary>
@@ -42,6 +42,8 @@ WinBoot Studio, Windows kurulum ISO'larını, WinPE / kurtarma ISO'larını ve t
   - Windows kurulum ISO'su (Windows 10 / 11)
   - WinPE / önyüklenebilir ISO'lar (Hiren's, Strelec, kurtarma araçları vb.)
   - Çıkarılmış bir kurulum klasöründeki `install.wim` / `install.esd`
+- **Klasörden kaynak:** ISO yerine açılmış bir ISO klasörü de seçilebilir (**Gözat...** düğmesinin yanındaki klasör düğmesi). Kendi klasör yapısı, önyükleyici dosyaları ve ayarlarıyla gelen ya da değiştirilmiş önyükleme ortamları (ör. Sergei Strelec) için kullanışlıdır. Ek ISO'lar da klasör olabilir.
+- **Sürükle-bırak:** ISO dosyası, `install.wim` / `install.esd` ya da klasör pencereye sürüklenerek seçilir. Ek ISO pencereleri de sürüklenen dosyaları alır.
 - **İmaj türü otomatik algılanır.** Program uygun modu ve bölüm yapısını kendisi seçer.
 - **Üç bölüm yapısı**, üçü de Güvenli Önyükleme destekler:
 
@@ -61,7 +63,8 @@ WinBoot Studio, Windows kurulum ISO'larını, WinPE / kurtarma ISO'larını ve t
   - Çevrimiçi Microsoft hesabı gereksinimini kaldırma. Kurulum yerel hesap adını ve parolayı kendisi sorar, böylece aynı USB farklı bilgisayarlarda farklı adlarla kullanılabilir.
   - Belirli bir adla yerel hesap oluşturma, bu bilgisayarın bölge ayarlarını kullanma, gizlilik sorularını atlama, BitLocker otomatik şifrelemesini kapatma.
   - Windows To Go'nun dahili disklere erişimini engelleme.
-  - Kendi `AutoUnattend.xml` dosyanızı kullanma.
+  - **Donanım sürücüsü ekleme:** Kurulumun diski göremediği yeni bilgisayarlar için (Intel RST / VMD, NVMe, ağ vb.) bir sürücü klasörü ya da **bu bilgisayarın sürücüleri** USB'deki `\$WinPEDriver$` klasörüne kopyalanır. Windows Kurulumu bunları kendisi yükler ("Sürücü yükle" adımı gerekmez) ve yeni Windows'a da kurar; hiçbir WIM dosyası değiştirilmez. Windows To Go'da sürücüler kurulan Windows'a DISM ile eklenir.
+  - Kendi `AutoUnattend.xml` dosyanızı kullanma ya da **Oluştur...** ile uygulama içinden oluşturma (aşağıdaki AutoUnattend.xml oluşturucuya bakın).
 
   ![Windows kurulum seçenekleri](images/tr_options.png)
 - **Ek ISO'lar (WinPE / Windows):** Önyüklenebilir disk modunda aynı USB'ye başka WinPE ve Windows kurulum ISO'ları da eklenebilir (çoklu önyüklemeli USB). Her biri BIOS ve UEFI önyükleme menüsünde ayrı bir girdi olarak görünür.
@@ -80,36 +83,64 @@ WinBoot Studio, Windows kurulum ISO'larını, WinPE / kurtarma ISO'larını ve t
 - **USB → ISO:** WinBoot Studio ile hazırlanmış bir USB sürücüden (ek ISO'lar dahil) önyüklenebilir bir ISO dosyası oluşturulur. ISO, BIOS ve UEFI'de açılır. Windows To Go sürücülerinden ve hazırlandıktan sonra bölümleri değiştirilmiş sürücülerden ISO oluşturulamaz.
 
   ![USB sürücüden ISO oluştur](images/tr_usb2iso.png)
+- **Araçlar menüsü:**
+  - **Hazır USB'ye ISO ekleme / çıkarma:** WinBoot Studio ile hazırlanmış bir USB'ye, sürücüyü biçimlendirmeden yeni ISO'lar eklenir ya da var olanlar çıkarılır. Pencerede ana imaj ve USB'deki ISO'lar önyükleme menüsündeki sırasıyla görünür:
+    - X ile çıkarılacak ISO işaretlenir (geri alınabilir); oklarla menüdeki sıra değiştirilir.
+    - USB'deki ISO'ların menü adları değiştirilebilir. Birden fazla girdisi olan ISO'larda girdinin geri kalanı korunur (ör. "Strelec - Win10" → "Sergei - Win10").
+    - Varsayılan girdi ve menü bekleme süresi sonradan değiştirilebilir; pencere açılınca USB'deki mevcut değerler gösterilir.
+    - Çıkarılan bir ISO'nun başka bir ISO'nun da kullandığı dosyaları silinmez.
+    - v2 ile eklenen ISO'lar listede görünür ama çıkarılamaz (o sürüm kayıt tutmuyordu).
+
+    ![ISO ekle / çıkar](images/tr_manage.png)
+  - **Sürücüyü normale döndürme:** USB silinir ve tek bölümlü normal bir belleğe çevrilir (FAT32, exFAT ya da NTFS). FAT32 yalnızca 32 GB'a kadar olan sürücülerde seçilebilir.
+
+    ![Sürücüyü normale döndür](images/tr_restore.png)
+  - **AutoUnattend.xml oluşturucu:** Kendi `AutoUnattend.xml` dosyanızı uygulama içinden oluşturursunuz:
+    - Bilgisayar adı, ürün anahtarı, saat dilimi, görüntüleme dili, klavye ve bölge biçimi.
+    - Bilgisayar adında joker karakter kullanılabilir; böylece aynı USB ile kurulan her bilgisayar farklı bir ad alır:
+      - `*` tek başına: adı Windows rastgele verir (`DESKTOP-XXXXXXX`).
+      - `ARD-*`: sondaki tek `*` 5 rastgele rakam olur, ör. `ARD-48213`.
+      - `ARD-***`: her `*` bir rakamdır, ör. `ARD-305`.
+      - Ad harf, rakam ve `-` içerebilir, yalnızca rakamdan oluşamaz, rakamlarla birlikte en fazla 15 karakter olur. Ad kurulum sırasında verilir.
+    - En fazla 3 yerel kullanıcı hesabı (parola Windows Kurulumu'nun kodladığı biçimde yazılır, düz metin olarak değil).
+    - Disk 0'ın bölümlendirilmesi: kurulumda sorulsun, GPT (UEFI) ya da MBR (BIOS) olarak silinip kurulsun.
+    - TPM / Güvenli Önyükleme / RAM denetimlerini kaldırma, gizlilik sorularını atlama, otomatik BitLocker'ı kapatma.
+    - Microsoft hesabı gerektirmeme. Bu seçenek kurulumdan sonra Başlat menüsünde ve Ayarlar'da çıkan "Microsoft hesabınızla oturum açın / yedekleyin" hatırlatmalarını da kapatır.
+    - Koyu tema, dosya uzantılarını gösterme. Koyu tema her yeni hesabın ilk oturumunda uygulanır; masaüstü açıldıktan kısa bir süre sonra görev çubuğu bir kez yenilenir.
+    - Hazır gelen uygulamaları kaldırma. **Seç...** düğmesiyle açılan pencerede iki liste var:
+      - Başlat'a sabitlenecekler (Edge, Dosya Gezgini, Ayarlar, Store, Fotoğraflar, Hesap Makinesi, Paint, Not Defteri, Ekran Alıntısı Aracı, Terminal): yalnızca işaretlenenler sabitlenir. WhatsApp, LinkedIn, Adobe Express gibi tanıtım kısayolları hiç gelmez.
+      - Kaldırılacak uygulamalar (Solitaire, Xbox, Outlook, Teams, Copilot, Clipchamp, Haberler, Hava Durumu vb.): işaretlenenler her yeni hesap için kaldırılır.
+    - Reklamları ve önerileri kapatma: Başlat menüsündeki önerilen uygulamalar, aramadaki Bing sonuçları ve arama öne çıkanları, kilit ekranı ipuçları, Dosya Gezgini'ndeki OneDrive reklamları, uygulamalardaki kişiselleştirilmiş reklamlar (reklam kimliği).
+    - Masaüstünde gösterilecek simgeler: Bu bilgisayar, Kullanıcı dosyaları, Ağ, Denetim Masası (her biri ayrı seçilir).
+    - Wi-Fi ağı: ağ adı ve şifre (WPA2; şifre boşsa şifresiz ağ). Profil kurulum sırasında tüm kullanıcılar için eklenir.
+    - İlk oturum açılışında çalışacak komutlar (her satır bir komut). `winget install` komutları da yazılabilir, ör. `winget install --id 7zip.7zip -e`:
+      - Program, winget kullanılabilir olana kadar bekler (en fazla 10 dakika); lisans ve kaynak sözleşmesi onayları kendiliğinden eklenir.
+      - İnternet bağlantısı gerekir. Kurulum çıktısı `%TEMP%\wbs-winget.log` dosyasına yazılır.
+    - Ayarlar bir dosyaya kaydedilip sonra yeniden yüklenebilir (parolalar kaydedilmez).
+
+    ![AutoUnattend.xml oluşturucu](images/tr_unattend.png)
+
+    ![Başlat menüsü ve uygulamalar](images/tr_apps.png)
 - **Virüsten koruma engeli:** Bazı WinPE ISO'larındaki araçlar (parola sıfırlama, uzak masaüstü vb.) virüsten koruma tarafından engellenebilir. Bu dosyalar atlanıp günlüğe yazılır ve işlem devam eder; sonunda kaç dosyanın atlandığı bildirilir. Sürücü yine hazırlanır, yalnızca o araçlar eksik olur.
 - **Güvenlik:** Sistem ve önyükleme diskleri hiçbir zaman listelenmez. Yazmaya başlamadan önce silinecek disk ve tüm bölümleri gösterilir. Seçilen ISO dosyası hedef USB'nin kendisinde duruyorsa işlem başlatılmaz (USB silinince ISO da silineceği için).
 - **Kullanım kolaylığı:** USB takılıp çıkarıldığında liste kendiliğinden yenilenir. İlerleme, kalan süre, iptal ve kaydedilebilir bir günlük penceresi vardır.
 - **Açık ve koyu tema:** Sağ üstteki güneş / ay simgesiyle tema değiştirilir; seçim bir sonraki açılışta da kullanılır.
 
   ![Açık tema](images/tr_main_light.png)
-- **Çoklu dil:** Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Felemenkçe, Rusça, Ukraynaca ve Korece hazır; yeni diller kolayca eklenebilir (aşağıya bakın).
+- **Çoklu dil:** Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Felemenkçe, Rusça, Ukraynaca, Macarca, Korece ve Geleneksel Çince hazır; yeni diller kolayca eklenebilir (aşağıya bakın).
 
 ## Kullanım
 
 1. USB belleği takın ve `WinBoot-Studio.bat` dosyasını çalıştırın.
-2. **Gözat...** ile ISO'yu (ya da `install.wim` / `install.esd`) seçin. Ya da imaj seçmeden **Boş UEFI:NTFS sürücü (imaj olmadan)** seçeneğini açın.
+2. **Gözat...** ile ISO'yu (ya da `install.wim` / `install.esd`) seçin, klasör düğmesiyle açılmış bir ISO klasörü seçin ya da dosyayı pencereye sürükleyin. İmaj olmadan hazırlamak için **Boş UEFI:NTFS sürücü (imaj olmadan)** seçeneğini açın.
 3. **Hedef aygıt** listesinden USB'yi seçin. USB sabit diskler ve VHD/VHDX diskler ilgili anahtar açılınca listelenir.
 4. **Mod**, **Bölüm yapısı**, **Bölüm düzeni** ve diğer seçenekleri belirleyin. Emin değilseniz Otomatik ve MBR uygundur.
 5. İsterseniz **Ek ISO'lar (WinPE / Windows)** ile aynı USB'ye başka ISO'lar ekleyin.
 6. **BAŞLAT** düğmesine basın, Windows kurulum seçeneklerini işaretleyin ve silme uyarısını onaylayın.
 7. Hazırlanan USB'nin ISO kopyası için **USB → ISO** düğmesini kullanın (isteğe bağlı).
+8. Hazır bir USB'deki ISO'ları değiştirmek, USB'yi normale döndürmek ya da `AutoUnattend.xml` oluşturmak için **Araçlar** menüsünü kullanın.
 
-> ⚠️ Seçilen diskteki **tüm bölümler ve veriler silinir.**
-
-## Yapılması planlananlar (v3)
-
-Aşağıdaki özelliklerin v3 sürümünde eklenmesi planlanıyor:
-
-- **Hazır USB'ye ISO ekleme / çıkarma:** WinBoot Studio ile hazırlanmış bir USB'ye, sürücüyü biçimlendirmeden yeni ISO'lar eklenebilecek ya da var olanlar çıkarılabilecek.
-- **Sürücü ekleme:** Kurulumun diski göremediği yeni bilgisayarlar için (Intel RST / VMD, NVMe vb.) sürücüler `boot.wim` ve isteğe bağlı olarak `install.wim` içine eklenebilecek.
-- **Sürücüyü normale döndürme:** WinBoot Studio ile hazırlanmış bir USB, tek bölümlü normal bir belleğe çevrilebilecek.
-- **Sürükle-bırak:** ISO dosyaları pencereye sürüklenerek seçilebilecek.
-- **Klasörden kaynak:** ISO ya da WIM yerine açılmış bir klasör (ör. kendi klasör yapısı, önyükleyici dosyaları, ayarları ve önyükleme zinciriyle birlikte Sergei Strelec) hem ana imaj hem de ek kaynak olarak eklenebilecek. Değiştirilmiş ya da özelleştirilmiş önyükleme ortamları için kullanışlı olacak.
-- **AutoUnattend.xml oluşturucu:** Bilgisayar adı, kullanıcı hesapları, dil ve bölge, disk bölümleme ve kurulum sonrası komutlar gibi ayarlarla kendi `AutoUnattend.xml` dosyanızı uygulama içinden oluşturabileceksiniz.
+> ⚠️ Seçilen diskteki **tüm bölümler ve veriler silinir.** (ISO ekleme / çıkarma sürücüyü silmez.)
 
 Sürüm geçmişi için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
 
@@ -152,6 +183,13 @@ Derleme betiği şunları denetler: eksik çeviriler (İngilizce kullanılır ve
 
 Kurallar her `.ini` dosyasının başında yazılıdır: `\n` yeni satırdır, başında veya sonunda boşluk kalması gereken değer `"çift tırnak"` içine alınır, çok satırlı metinler `<<<` ile `>>>` arasına yazılır.
 
+## Planlananlar (v4)
+
+Projeye uyan ve sonraki bir sürümde gelebilecek özellikler:
+
+- Seçilen ISO için sağlama toplamı (MD5 / SHA-1 / SHA-256) ve yayınlanan değerle karşılaştırma.
+- USB sürücü için kapasite ve yazma testi (sahte kapasiteli bellekleri bulur; sürücüdeki veriler silinir).
+
 ## Teşekkür ve lisanslar
 
 - **UEFI:NTFS** © Pete Batard, GPLv2 veya sonrası: <https://github.com/pbatard/uefi-ntfs>. İmaj [Rufus](https://github.com/pbatard/rufus/tree/master/res/uefi) deposundan değiştirilmeden alınmıştır.
@@ -177,6 +215,8 @@ WinBoot Studio is a single-file tool that writes Windows Setup ISOs, WinPE / res
   - Windows Setup ISOs (Windows 10 / 11)
   - WinPE / bootable ISOs (Hiren's, Strelec, rescue tools, ...)
   - `install.wim` / `install.esd` from an extracted setup folder
+- **Folder sources:** an extracted ISO folder can be used instead of an ISO (the folder button next to **Browse...**). Useful for boot environments that come with their own folder structure, boot loader files and configuration, or that were modified (e.g. Sergei Strelec). Extra ISOs can be folders too.
+- **Drag and drop:** drop an ISO, `install.wim` / `install.esd` or a folder on the window to choose it. The extra ISO windows take dropped files as well.
 - **The image type is detected automatically,** and the program picks a suitable mode and partition layout.
 - **Three partition layouts**, all of them work with Secure Boot:
 
@@ -196,7 +236,8 @@ WinBoot Studio is a single-file tool that writes Windows Setup ISOs, WinPE / res
   - Remove the online Microsoft account requirement. Windows Setup asks for the local account name and password itself, so the same USB drive can be used on different PCs with different names.
   - Create a local account with a given name, use this PC's regional settings, skip the privacy questions, turn off BitLocker automatic device encryption.
   - Prevent Windows To Go from accessing internal disks.
-  - Use your own `AutoUnattend.xml`.
+  - **Add drivers:** for new PCs where Windows Setup can not see the disk (Intel RST / VMD, NVMe, network, ...), a driver folder or the **drivers of this PC** are copied to `\$WinPEDriver$` on the USB drive. Windows Setup loads them by itself (no "Load driver" step) and installs them into the new Windows too; no WIM file is changed. For Windows To Go the drivers are added to the installed Windows with DISM.
+  - Use your own `AutoUnattend.xml`, or make one inside the app with **Create...** (see the AutoUnattend.xml builder below).
 
   ![Windows setup options](images/en_options.png)
 - **Extra ISOs (WinPE / Windows):** in Bootable disk mode, more WinPE and Windows Setup ISOs can be put on the same USB drive (multiboot USB). Each one gets its own entry in the BIOS and UEFI boot menu.
@@ -215,36 +256,64 @@ WinBoot Studio is a single-file tool that writes Windows Setup ISOs, WinPE / res
 - **USB → ISO:** makes a bootable ISO file from a USB drive prepared with WinBoot Studio (extra ISOs included). The ISO boots on BIOS and UEFI. Windows To Go drives, and drives whose partitions were changed after they were made, cannot be turned into an ISO.
 
   ![Create an ISO from a USB drive](images/en_usb2iso.png)
+- **Tools menu:**
+  - **Add / remove ISOs on a prepared USB drive:** new ISOs can be added to a drive made with WinBoot Studio, or existing ones removed, without formatting it. The window lists the main image and the drive's ISOs in boot menu order:
+    - X marks an ISO to be removed (it can be undone); the arrows change the order in the menu.
+    - The menu names of the ISOs on the drive can be changed. For ISOs with several entries the rest of the entry name is kept (e.g. "Strelec - Win10" → "Sergei - Win10").
+    - The default entry and the menu timeout can be changed afterwards; the window shows the drive's current values.
+    - Files of a removed ISO that another ISO also uses are kept.
+    - ISOs added with v2 are listed but can not be removed (that version kept no record of them).
+
+    ![Add / remove ISOs](images/en_manage.png)
+  - **Restore a USB drive:** erases the drive and makes it a normal drive with one partition (FAT32, exFAT or NTFS). FAT32 can only be chosen for drives up to 32 GB.
+
+    ![Restore the drive](images/en_restore.png)
+  - **AutoUnattend.xml builder:** make your own `AutoUnattend.xml` inside the app:
+    - Computer name, product key, time zone, display language, keyboard and region format.
+    - The computer name can contain wildcards, so every PC installed from the same USB drive gets a different name:
+      - `*` on its own: Windows picks a random name (`DESKTOP-XXXXXXX`).
+      - `ARD-*`: a single trailing `*` becomes 5 random digits, e.g. `ARD-48213`.
+      - `ARD-***`: each `*` is one digit, e.g. `ARD-305`.
+      - The name may contain letters, digits and `-`, can not be digits only, and is at most 15 characters including the digits. The name is set during setup.
+    - Up to 3 local user accounts (the password is written the way Windows Setup encodes it, not as plain text).
+    - Partitioning of disk 0: ask during setup, or erase it and install as GPT (UEFI) or MBR (BIOS).
+    - Remove the TPM / Secure Boot / RAM checks, skip the privacy questions, turn off automatic BitLocker.
+    - No Microsoft account needed. This also turns off the "sign in with / back up to your Microsoft account" reminders in Start and Settings after setup.
+    - Dark theme, show file name extensions. The dark theme is applied at the first sign-in of every new account; shortly after the desktop appears the taskbar refreshes once.
+    - Remove built-in apps. The **Choose...** button opens a window with two lists:
+      - Pinned to Start (Edge, File Explorer, Settings, Store, Photos, Calculator, Paint, Notepad, Snipping Tool, Terminal): only the checked ones are pinned. Promoted shortcuts such as WhatsApp, LinkedIn and Adobe Express never appear.
+      - Apps to remove (Solitaire, Xbox, Outlook, Teams, Copilot, Clipchamp, News, Weather, ...): the checked ones are removed for every new account.
+    - Turn off ads and suggestions: recommended apps in Start, Bing results and search highlights in search, lock screen tips, OneDrive ads in File Explorer, personalized ads in apps (advertising ID).
+    - Desktop icons to show: This PC, User's files, Network, Control Panel (each one chosen separately).
+    - Wi-Fi network: name and password (WPA2; an open network when the password is empty). The profile is added for all users during setup.
+    - Commands to run at the first sign-in (one command per line). `winget install` commands work too, e.g. `winget install --id 7zip.7zip -e`:
+      - The program waits until winget is available (up to 10 minutes); the package and source agreement flags are added by itself.
+      - An internet connection is needed. The install output is written to `%TEMP%\wbs-winget.log`.
+    - The settings can be saved to a file and loaded again later (passwords are not saved).
+
+    ![AutoUnattend.xml builder](images/en_unattend.png)
+
+    ![Start menu and apps](images/en_apps.png)
 - **Antivirus blocks:** some tools on WinPE ISOs (password reset, remote desktop, ...) may be blocked by the antivirus. These files are skipped and written to the log, and the job goes on; the number of skipped files is shown at the end. The drive is still made; only those tools are missing.
 - **Safety:** system and boot disks are never listed. Before writing, the disk to be erased is shown with all of its partitions. If the selected ISO file is stored on the target USB drive itself, the job does not start (erasing the drive would delete the ISO too).
 - **Convenience:** the device list refreshes itself when a USB drive is plugged in or removed. Progress, remaining time, cancel, and a log window that can be saved.
 - **Light and dark theme:** switch with the sun / moon icon at the top right; the choice is kept for the next start.
 
   ![Light theme](images/en_main_light.png)
-- **Multilingual:** English, Turkish, German, French, Spanish, Italian, Dutch, Russian, Ukrainian and Korean included; new languages are easy to add (see below).
+- **Multilingual:** English, Turkish, German, French, Spanish, Italian, Dutch, Russian, Ukrainian, Hungarian, Korean and Traditional Chinese included; new languages are easy to add (see below).
 
 ## Usage
 
 1. Plug in the USB drive and run `WinBoot-Studio.bat`.
-2. Click **Browse...** and choose the ISO (or `install.wim` / `install.esd`). Or turn on **Empty UEFI:NTFS drive (no image)** instead.
+2. Click **Browse...** and choose the ISO (or `install.wim` / `install.esd`), choose an extracted ISO folder with the folder button, or drop the file on the window. To prepare the drive without an image, turn on **Empty UEFI:NTFS drive (no image)**.
 3. Select the USB drive under **Target device**. USB hard drives and VHD/VHDX disks are listed when the matching switch is on.
 4. Choose **Mode**, **Partition layout**, **Partition scheme** and the other options. If unsure, Automatic and MBR are fine.
 5. Optionally, add more ISOs to the same USB drive with **Extra ISOs (WinPE / Windows)**.
 6. Click **START**, tick the Windows setup options you want and confirm the erase warning.
 7. To make an ISO copy of the prepared USB drive, use the **USB → ISO** button (optional).
+8. Use the **Tools** menu to change the ISOs on a prepared drive, restore a drive to a normal one, or create an `AutoUnattend.xml`.
 
-> ⚠️ **All partitions and data on the selected disk are erased.**
-
-## Planned (v3)
-
-The following features are planned for v3:
-
-- **Add / remove ISOs on a prepared USB drive:** new ISOs can be added to a drive made with WinBoot Studio, or existing ones removed, without formatting it.
-- **Driver injection:** for new PCs where Windows Setup can not see the disk (Intel RST / VMD, NVMe, ...), drivers can be added to `boot.wim` and optionally to `install.wim`.
-- **Restore the drive:** a USB drive made with WinBoot Studio can be turned back into a normal single-partition drive.
-- **Drag and drop:** ISO files can be chosen by dropping them on the window.
-- **Folder sources:** an extracted folder (e.g. Sergei Strelec with its own folder structure, boot loader files, configuration and boot chain) can be added instead of an ISO or WIM, both as the main image and as an extra source. Useful for modified or customized boot environments.
-- **AutoUnattend.xml builder:** create your own `AutoUnattend.xml` inside the app, with settings such as computer name, user accounts, language and region, disk partitioning and post-install commands.
+> ⚠️ **All partitions and data on the selected disk are erased.** (Adding / removing ISOs does not erase the drive.)
 
 See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
@@ -286,6 +355,13 @@ The build checks for missing translations (English is used and they are listed),
 3. Run the build. The new language appears in the language menu by itself, and it is selected at start-up when it matches the Windows display language.
 
 The rules are written at the top of every `.ini` file: `\n` starts a new line, a value that must keep leading or trailing spaces goes in `"double quotes"`, and multi-line texts go between `<<<` and `>>>`.
+
+## Planned (v4)
+
+What fits the project and may come in a later version:
+
+- Checksums (MD5 / SHA-1 / SHA-256) for the selected ISO, and comparing them with a published value.
+- A capacity and write test for the USB drive (finds fake-capacity drives; the data on the drive is erased).
 
 ## Credits and licenses
 
