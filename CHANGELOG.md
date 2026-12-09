@@ -5,6 +5,25 @@
 
 ## Sürüm geçmişi
 
+### v3.0
+
+#### Yeni özellikler
+
+- **Klasörden kaynak:** ISO yerine açılmış bir ISO klasörü (ör. Sergei Strelec) hem ana imaj hem de ek ISO olarak kullanılabilir. Klasör seçimi Gezgin tarzı modern pencereyle yapılır ve son kullanılan klasör hatırlanır.
+- **Sürükle-bırak:** ISO, `install.wim` / `install.esd` ya da klasör ana pencereye, ek ISO'lar ise ilgili pencereye sürüklenerek eklenir.
+- **Donanım sürücüsü ekleme:** Bir sürücü klasörü ya da bu bilgisayarın sürücüleri (disk denetleyicileri, ağ, USB, giriş aygıtları, yonga seti) `\$WinPEDriver$` klasörüne kopyalanır; Windows Kurulumu bunları kendisi yükler. Windows To Go'da sürücüler kurulan Windows'a DISM ile eklenir.
+- **Araçlar menüsü:**
+  - **Hazır USB'ye ISO ekleme / çıkarma:** Sürücü biçimlendirilmeden ISO eklenir, çıkarılır, menüdeki sırası değiştirilir. USB'deki ISO'ların menü adları, varsayılan girdi ve menü bekleme süresi de sonradan değiştirilebilir. Ana imaj pencerede ayrı bir satırda gösterilir. Başka bir ISO'nun da kullandığı dosyalar silinmez.
+  - **Sürücüyü normale döndürme:** USB silinir ve tek bölümlü normal bir belleğe çevrilir (FAT32, exFAT ya da NTFS).
+  - **AutoUnattend.xml oluşturucu:** Bilgisayar adı (`*`, `ARD-*`, `ARD-***` gibi joker karakterlerle rastgele ad), ürün anahtarı, dil, klavye, bölge biçimi, saat dilimi, en fazla 3 yerel hesap, disk 0 bölümlendirme, gereksinim atlatma, Microsoft hesabı (sonradan çıkan oturum açma hatırlatmaları dahil), gizlilik, BitLocker, koyu tema, dosya uzantıları, masaüstü simgeleri, hazır gelen uygulamaları kaldırma ve Başlat sabitleri (ikisi de listeden seçilir), Başlat menüsü, arama, kilit ekranı ve uygulamalardaki reklamları ve önerileri kapatma, Wi-Fi ağı ve ilk oturum komutları (`winget install` dahil; winget hazır olana kadar beklenir, çıktı günlüğe yazılır). Ayarlar dosyaya kaydedilip yeniden yüklenebilir (parolalar kaydedilmez). **Windows kurulum seçenekleri** penceresindeki **Oluştur...** düğmesiyle de açılır.
+- **Yeni diller:** Macarca ve Geleneksel Çince.
+
+#### İyileştirmeler
+
+- Ana penceredeki ek ISO'lar menüdeki sıralarıyla kaydedilir; ISO ekle / çıkar penceresi bu sırayı gösterir.
+- Hakkında penceresindeki "Nasıl kullanılır" metni yeni özelliklere göre güncellendi.
+- Ekran görüntüleri v3.0'a göre yenilendi.
+
 ### v2.1
 
 #### Yeni özellikler
@@ -58,6 +77,25 @@
 <summary><b>🇬🇧 English</b></summary>
 
 ## Version history
+
+### v3.0
+
+#### New features
+
+- **Folder sources:** an extracted ISO folder (e.g. Sergei Strelec) can be used instead of an ISO, both as the main image and as an extra ISO. Folders are chosen with a modern Explorer-style window that remembers the last folder.
+- **Drag and drop:** drop an ISO, `install.wim` / `install.esd` or a folder on the main window, and extra ISOs on their window.
+- **Add drivers:** a driver folder, or the drivers of this PC (disk controllers, network, USB, input, chipset), is copied to `\$WinPEDriver$`; Windows Setup loads them by itself. For Windows To Go the drivers are added to the installed Windows with DISM.
+- **Tools menu:**
+  - **Add / remove ISOs on a prepared USB drive:** ISOs are added, removed and put in a new menu order without formatting the drive. The menu names of the ISOs on the drive, the default entry and the menu timeout can be changed afterwards too. The main image has its own row in the window. Files another ISO also uses are kept.
+  - **Restore a USB drive:** erases the drive and makes it a normal drive with one partition (FAT32, exFAT or NTFS).
+  - **AutoUnattend.xml builder:** computer name (random names with wildcards such as `*`, `ARD-*`, `ARD-***`), product key, language, keyboard, region format, time zone, up to 3 local accounts, disk 0 partitioning, requirement bypass, Microsoft account (including the later sign-in reminders), privacy, BitLocker, dark theme, file name extensions, desktop icons, removal of built-in apps and the Start pins (both chosen from a list), turning off ads and suggestions in Start, search, the lock screen and apps, a Wi-Fi network and first sign-in commands (`winget install` included; it waits until winget is ready and writes the output to a log). The settings can be saved to a file and loaded again (passwords are not saved). It also opens with the **Create...** button in the **Windows setup options** window.
+- **New languages:** Hungarian and Traditional Chinese.
+
+#### Improvements
+
+- The extra ISOs keep their menu order on the drive; the Add / remove ISOs window shows them in that order.
+- The "How to use" text in the About window covers the new features.
+- The screenshots were updated for v3.0.
 
 ### v2.1
 

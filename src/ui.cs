@@ -509,11 +509,27 @@ namespace W10SD
         public override string Text { get { return Box.Text; } set { Box.Text = value; } }
         public bool ReadOnly { get { return Box.ReadOnly; } set { Box.ReadOnly = value; Box.BackColor = Theme.Field; Box.ForeColor = Theme.Text; } }
         public int MaxLength { get { return Box.MaxLength; } set { Box.MaxLength = value; } }
+        // several lines (Enter starts a new one), with a scroll bar in the colours of the theme
+        public bool Multiline
+        {
+            get { return Box.Multiline; }
+            set
+            {
+                Box.Multiline = value; Box.AcceptsReturn = value; Box.WordWrap = false;
+                Box.ScrollBars = value ? ScrollBars.Both : ScrollBars.None;
+                if (value) Glass.DarkScroll(Box);
+                PerformLayout();
+            }
+        }
 
         protected override void OnLayout(LayoutEventArgs e)
         {
-            int h = Box.PreferredHeight;
-            Box.SetBounds(Theme.Px(12), (Height - h) / 2, Math.Max(10, Width - Theme.Px(24)), h);
+            if (Box.Multiline) Box.SetBounds(Theme.Px(10), Theme.Px(7), Math.Max(10, Width - Theme.Px(18)), Math.Max(10, Height - Theme.Px(14)));
+            else
+            {
+                int h = Box.PreferredHeight;
+                Box.SetBounds(Theme.Px(12), (Height - h) / 2, Math.Max(10, Width - Theme.Px(24)), h);
+            }
             base.OnLayout(e);
         }
         protected override void OnEnabledChanged(EventArgs e)
@@ -883,6 +899,164 @@ namespace W10SD
             d.ShowDialog(owner);
             d.Dispose();
             return result;
+        }
+    }
+
+    public class FileDropEventArgs : EventArgs
+    {
+        public string[] Files;
+        public Form Form;
+        public FileDropEventArgs(string[] files, Form form) { Files = files; Form = form; }
+    }
+
+    // the Explorer style folder dialog of Windows Vista and later (IFileOpenDialog with FOS_PICKFOLDERS):
+    // address bar, search, Quick access and a path that can be pasted, instead of the old tree of FolderBrowserDialog.
+    // Returns the folder, null when cancelled; throws when the dialog cannot be made (the caller then uses the old one).
+    public static class FolderPicker
+    {
+        [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")]
+        class FileOpenDialogCo { }
+
+        [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IFileDialog
+        {
+            [PreserveSig] int Show(IntPtr parent);
+            void SetFileTypes(uint cFileTypes, IntPtr rgFilterSpec);
+            void SetFileTypeIndex(uint iFileType);
+            void GetFileTypeIndex(out uint piFileType);
+            void Advise(IntPtr pfde, out uint pdwCookie);
+            void Unadvise(uint dwCookie);
+            void SetOptions(uint fos);
+            void GetOptions(out uint pfos);
+            void SetDefaultFolder(IShellItem psi);
+            void SetFolder(IShellItem psi);
+            void GetFolder(out IShellItem ppsi);
+            void GetCurrentSelection(out IShellItem ppsi);
+            void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+            void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string pszName);
+            void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string pszTitle);
+            void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string pszText);
+            void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string pszLabel);
+            void GetResult(out IShellItem ppsi);
+            void AddPlace(IShellItem psi, int fdap);
+            void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string pszDefaultExtension);
+            void Close(int hr);
+            void SetClientGuid(ref Guid guid);
+            void ClearClientData();
+            void SetFilter(IntPtr pFilter);
+        }
+
+        [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItem
+        {
+            void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+            void GetParent(out IShellItem ppsi);
+            void GetDisplayName(uint sigdnName, [MarshalAs(UnmanagedType.LPWStr)] out string ppszName);
+            void GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
+            void Compare(IShellItem psi, uint hint, out int piOrder);
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+        static extern void SHCreateItemFromParsingName(string pszPath, IntPtr pbc, ref Guid riid, out IShellItem ppv);
+
+        const uint FOS_NOCHANGEDIR = 0x8, FOS_PICKFOLDERS = 0x20, FOS_FORCEFILESYSTEM = 0x40, FOS_PATHMUSTEXIST = 0x800;
+        const uint SIGDN_FILESYSPATH = 0x80058000;
+        const int ERROR_CANCELLED = unchecked((int)0x800704C7);
+
+        public static string Show(IWin32Window owner, string title, string initialFolder)
+        {
+            IFileDialog d = (IFileDialog)new FileOpenDialogCo();
+            try
+            {
+                uint o; d.GetOptions(out o);
+                d.SetOptions(o | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR);
+                if (!string.IsNullOrEmpty(title)) d.SetTitle(title);
+                if (!string.IsNullOrEmpty(initialFolder) && Directory.Exists(initialFolder))
+                {
+                    try
+                    {
+                        Guid g = typeof(IShellItem).GUID; IShellItem it;
+                        SHCreateItemFromParsingName(initialFolder, IntPtr.Zero, ref g, out it);
+                        d.SetFolder(it);
+                    }
+                    catch { }
+                }
+                int hr = d.Show(owner == null ? IntPtr.Zero : owner.Handle);
+                if (hr == ERROR_CANCELLED) return null;
+                if (hr != 0) Marshal.ThrowExceptionForHR(hr);
+                IShellItem r; d.GetResult(out r);
+                string path; r.GetDisplayName(SIGDN_FILESYSPATH, out path);
+                return path;
+            }
+            finally { Marshal.ReleaseComObject(d); }
+        }
+    }
+
+    // files and folders dropped from Explorer. The program runs as administrator: the OLE drag and drop of an Explorer
+    // window that is not elevated never reaches it (UIPI), but WM_DROPFILES does once the window lets it in.
+    // The message is posted, so one message filter of the thread sees it for every window (dialogs too).
+    public static class FileDrop
+    {
+        [DllImport("shell32.dll")] private static extern void DragAcceptFiles(IntPtr h, bool accept);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern uint DragQueryFile(IntPtr drop, uint i, System.Text.StringBuilder buf, uint len);
+        [DllImport("shell32.dll")] private static extern void DragFinish(IntPtr drop);
+        [DllImport("user32.dll")] private static extern bool ChangeWindowMessageFilterEx(IntPtr h, uint msg, uint action, IntPtr info);
+        private const int WM_DROPFILES = 0x0233, WM_COPYDATA = 0x004A, WM_COPYGLOBALDATA = 0x0049;
+
+        public static event EventHandler<FileDropEventArgs> Dropped;
+
+        private class Filter : IMessageFilter
+        {
+            public bool PreFilterMessage(ref Message m)
+            {
+                if (m.Msg != WM_DROPFILES) return false;
+                Take(m.HWnd, m.WParam);
+                return true;
+            }
+        }
+        private static Filter filter;
+
+        // the window and every control on it accept dropped files (call again after new controls got their window)
+        public static void Enable(Control c)
+        {
+            if (filter == null) { filter = new Filter(); Application.AddMessageFilter(filter); }
+            Accept(c);
+        }
+        private static void Accept(Control c)
+        {
+            if (c.IsHandleCreated)
+            {
+                try
+                {
+                    ChangeWindowMessageFilterEx(c.Handle, WM_DROPFILES, 1, IntPtr.Zero);
+                    ChangeWindowMessageFilterEx(c.Handle, WM_COPYDATA, 1, IntPtr.Zero);
+                    ChangeWindowMessageFilterEx(c.Handle, WM_COPYGLOBALDATA, 1, IntPtr.Zero);
+                    DragAcceptFiles(c.Handle, true);
+                }
+                catch { }
+            }
+            foreach (Control k in c.Controls) Accept(k);
+        }
+
+        private static void Take(IntPtr hwnd, IntPtr drop)
+        {
+            List<string> list = new List<string>();
+            try
+            {
+                uint n = DragQueryFile(drop, 0xFFFFFFFF, null, 0);
+                for (uint i = 0; i < n; i++)
+                {
+                    uint len = DragQueryFile(drop, i, null, 0);
+                    System.Text.StringBuilder sb = new System.Text.StringBuilder((int)len + 1);
+                    DragQueryFile(drop, i, sb, len + 1);
+                    if (sb.Length > 0) list.Add(sb.ToString());
+                }
+            }
+            finally { DragFinish(drop); }
+            Control c = Control.FromHandle(hwnd);
+            Form f = c as Form;
+            if (f == null && c != null) f = c.FindForm();
+            if (list.Count > 0 && Dropped != null) Dropped(f, new FileDropEventArgs(list.ToArray(), f));
         }
     }
 
